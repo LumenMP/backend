@@ -29,7 +29,6 @@ abstract class ApiTests {
     @Autowired
     protected ApiKeyService apiKeyService;
 
-    /** Sent by the send method that takes no key. */
     protected String key;
 
     protected String key(final Scope... scopes) {
