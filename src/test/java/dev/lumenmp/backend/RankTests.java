@@ -3,39 +3,20 @@ package dev.lumenmp.backend;
 import dev.lumenmp.backend.profile.ProfileService;
 import dev.lumenmp.backend.rank.Rank;
 import dev.lumenmp.backend.rank.RankRepository;
-import dev.lumenmp.backend.security.ApiKeyService;
 import dev.lumenmp.backend.security.Scope;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@Import(TestcontainersConfiguration.class)
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-class RankTests {
-
-    private final HttpClient client = HttpClient.newHttpClient();
-
-    @Value("${local.server.port}")
-    private int port;
-
-    @Autowired
-    private ApiKeyService apiKeyService;
+class RankTests extends ApiTests {
 
     @Autowired
     private ProfileService profileService;
@@ -43,7 +24,6 @@ class RankTests {
     @Autowired
     private RankRepository rankRepository;
 
-    private String key;
     private String type;
     private UUID owner;
 
@@ -134,18 +114,6 @@ class RankTests {
     }
 
     @Test
-    void reportsProfileErrors() throws Exception {
-        this.key = this.key(Scope.PROFILES_WRITE);
-        final String body = "{\"uniqueId\":\"%s\",\"name\":\"%s\"}";
-        this.fails(409, "PROFILE_ID_ALREADY_USED",
-                this.send("POST", "/api/profiles", body.formatted(this.owner, "Someone")));
-        for (final String name : new String[] {"ab", "a/b", "with space", "seventeen_letters"}) {
-            this.fails(400, "INVALID_PROFILE_NAME",
-                    this.send("POST", "/api/profiles", body.formatted(UUID.randomUUID(), name)));
-        }
-    }
-
-    @Test
     void enforcesScopes() throws Exception {
         this.key = this.key(Scope.RANKS_WRITE);
         assertEquals(403, this.send("POST", "/api/rank-types", typeJson("nope", 1)).statusCode());
@@ -162,30 +130,5 @@ class RankTests {
 
     private String grantJson(final UUID owner, final String type, final String duration) {
         return "{\"owner\":\"%s\",\"rankType\":\"%s\",\"duration\":%s}".formatted(owner, type, duration);
-    }
-
-    private String key(final Scope... scopes) {
-        return this.apiKeyService.createKey("test", Set.of(scopes)).block().key();
-    }
-
-    private String ok(final HttpResponse<String> response) {
-        assertEquals(200, response.statusCode(), response.body());
-        return response.body();
-    }
-
-    private void fails(final int status, final String code, final HttpResponse<String> response) {
-        assertEquals(status, response.statusCode(), response.body());
-        assertTrue(response.body().contains("\"" + code + "\""), response.body());
-        assertFalse(response.body().contains("\"message\":null"), response.body());
-    }
-
-    private HttpResponse<String> send(final String method, final String path, final String body) throws Exception {
-        final var request = HttpRequest.newBuilder(URI.create("http://localhost:" + this.port + path))
-                .header("Content-Type", "application/json")
-                .header("Authorization", "Bearer " + this.key)
-                .method(method, body == null
-                        ? HttpRequest.BodyPublishers.noBody()
-                        : HttpRequest.BodyPublishers.ofString(body));
-        return this.client.send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
 }

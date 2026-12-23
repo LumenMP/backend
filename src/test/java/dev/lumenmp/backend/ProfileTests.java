@@ -1,0 +1,96 @@
+package dev.lumenmp.backend;
+
+import dev.lumenmp.backend.profile.Profile;
+import dev.lumenmp.backend.profile.ProfileService;
+import dev.lumenmp.backend.security.Scope;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
+class ProfileTests extends ApiTests {
+
+    @Autowired
+    private ProfileService profileService;
+
+    @BeforeEach
+    void setUp() {
+        this.key = this.key(Scope.PROFILES_WRITE);
+    }
+
+    @Test
+    void rejectsAnIdAlreadyUsed() throws Exception {
+        final UUID id = UUID.randomUUID();
+        this.profileService.createProfile(id, name(id)).block();
+
+        this.fails(409, "PROFILE_ID_ALREADY_USED", this.send("POST", "/api/profiles", createJson(id, "Someone")));
+    }
+
+    @Test
+    void rejectsInvalidNames() throws Exception {
+        final UUID id = UUID.randomUUID();
+        this.profileService.createProfile(id, name(id)).block();
+
+        for (final String name : new String[] {"ab", "a/b", "with space", "seventeen_letters"}) {
+            this.fails(400, "INVALID_PROFILE_NAME",
+                    this.send("POST", "/api/profiles", createJson(UUID.randomUUID(), name)));
+            this.fails(400, "INVALID_PROFILE_NAME",
+                    this.send("PUT", "/api/profiles", saveJson(id, "\"" + name + "\"")));
+        }
+        this.fails(400, "INVALID_PROFILE_NAME", this.send("PUT", "/api/profiles", saveJson(id, "null")));
+    }
+
+    @Test
+    void renamesProfiles() throws Exception {
+        final UUID id = UUID.randomUUID();
+        this.profileService.createProfile(id, name(id)).block();
+
+        this.ok(this.send("PUT", "/api/profiles", saveJson(id, "\"r" + name(id) + "\"")));
+    }
+
+    @Test
+    void savedProfileIsReadBackByIdAndName() {
+        final UUID id = UUID.randomUUID();
+        final String name = name(id);
+        this.profileService.createProfile(id, name).block();
+        final Profile profile = this.profileService.findProfileById(id).block();
+        this.profileService.findProfileByName(name).block();
+
+        profile.setCoins(42);
+        this.profileService.saveProfile(profile).block();
+
+        assertEquals(42, this.profileService.findProfileById(id).block().getCoins());
+        assertEquals(42, this.profileService.findProfileByName(name).block().getCoins());
+    }
+
+    @Test
+    void profileCreatedAfterAMissIsFound() {
+        final UUID id = UUID.randomUUID();
+        final String name = name(id);
+        assertNull(this.profileService.findProfileById(id).block());
+        assertNull(this.profileService.findProfileByName(name).block());
+
+        this.profileService.createProfile(id, name).block();
+
+        assertNotNull(this.profileService.findProfileById(id).block());
+        assertNotNull(this.profileService.findProfileByName(name).block());
+    }
+
+    private static String name(final UUID id) {
+        return "c" + id.toString().substring(0, 8);
+    }
+
+    private static String createJson(final UUID id, final String name) {
+        return "{\"uniqueId\":\"%s\",\"name\":\"%s\"}".formatted(id, name);
+    }
+
+    private static String saveJson(final UUID id, final String name) {
+        return "{\"id\":\"%s\",\"name\":%s,\"hostingTickets\":0,\"coins\":0,\"createdAt\":\"2026-01-01T00:00:00Z\"}"
+                .formatted(id, name);
+    }
+}
