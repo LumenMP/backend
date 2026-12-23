@@ -26,7 +26,7 @@ public class Profile {
     private int hostingTickets = 0;
     private int coins = 0;
 
-    private Locale locale = Locale.FRANCE;
+    private Locale locale = Locale.of("fr");
 
     private Instant createdAt = Instant.now();
 
