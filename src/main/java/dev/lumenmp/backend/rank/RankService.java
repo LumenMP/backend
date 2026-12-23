@@ -3,6 +3,7 @@ package dev.lumenmp.backend.rank;
 import dev.lumenmp.backend.exception.APIException;
 import dev.lumenmp.backend.profile.ProfileService;
 import dev.lumenmp.backend.rank.request.RankGrantRequest;
+import dev.lumenmp.backend.rank.type.RankType;
 import dev.lumenmp.backend.rank.type.RankTypeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -11,6 +12,7 @@ import reactor.core.publisher.Mono;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.UUID;
 
 @Service
@@ -68,5 +70,17 @@ public class RankService {
 
     public Flux<Rank> findActiveRanksByOwner(final UUID owner) {
         return this.findRanksByOwner(owner).filter(rank -> !rank.expired(Instant.now()));
+    }
+
+    public Mono<RankType> findPrimaryRankTypeByOwner(final UUID owner) {
+        return this.findActiveRanksByOwner(owner)
+                .map(Rank::getRankType)
+                .distinct()
+                .flatMap(this.rankTypeService::findRankTypeById)
+                .collectList()
+                .flatMap(rankTypes -> rankTypes.stream()
+                        .max(Comparator.comparingInt(RankType::getWeight))
+                        .map(Mono::just)
+                        .orElseGet(() -> this.rankTypeService.requireRankType(RankTypeService.DEFAULT_ID)));
     }
 }

@@ -119,6 +119,30 @@ class RankTests extends ApiTests {
     }
 
     @Test
+    void primaryRankTypeIsTheHeaviestActiveOne() throws Exception {
+        final String path = "/api/ranks/owner/" + this.owner + "/primary";
+        final Rank expired = new Rank(UUID.randomUUID(), null, this.owner, "admin",
+                Duration.ofDays(1), Instant.now().minus(Duration.ofDays(2)));
+        this.rankRepository.insert(expired).block();
+        assertTrue(this.ok(this.send("GET", path, null)).contains("\"id\":\"default\""));
+
+        final String heavier = this.type + "-top";
+        this.ok(this.send("POST", "/api/rank-types", typeJson(heavier, 20)));
+        this.ok(this.send("POST", "/api/ranks", this.grantJson(this.owner, heavier, "null")));
+        this.ok(this.send("POST", "/api/ranks", this.grantJson(this.owner, this.type, "null")));
+        assertTrue(this.ok(this.send("GET", path, null)).contains("\"id\":\"" + heavier + "\""));
+
+        this.ok(this.send("DELETE", "/api/rank-types/" + heavier, null));
+        assertTrue(this.ok(this.send("GET", path, null)).contains("\"id\":\"" + this.type + "\""));
+    }
+
+    @Test
+    void refusesToDeleteTheDefaultRankType() throws Exception {
+        this.fails(409, "RANK_TYPE_NOT_DELETABLE", this.send("DELETE", "/api/rank-types/default", null));
+        this.ok(this.send("GET", "/api/rank-types/default", null));
+    }
+
+    @Test
     void enforcesScopes() throws Exception {
         this.key = this.key(Scope.RANKS_WRITE);
         assertEquals(403, this.send("POST", "/api/rank-types", typeJson("nope", 1)).statusCode());

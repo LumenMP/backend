@@ -1,6 +1,7 @@
 package dev.lumenmp.backend.rank;
 
 import dev.lumenmp.backend.rank.request.RankGrantRequest;
+import dev.lumenmp.backend.rank.type.RankType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
@@ -38,5 +39,10 @@ public final class RankController {
     @GetMapping("/owner/{owner}/active")
     public Flux<Rank> findActiveRanks(final @PathVariable UUID owner) {
         return this.rankService.findActiveRanksByOwner(owner);
+    }
+
+    @GetMapping("/owner/{owner}/primary")
+    public Mono<RankType> findPrimaryRankType(final @PathVariable UUID owner) {
+        return this.rankService.findPrimaryRankTypeByOwner(owner);
     }
 }
