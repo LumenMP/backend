@@ -28,6 +28,10 @@ public final class APIException extends RuntimeException {
         RANK_TYPE_NOT_FOUND(HttpStatus.NOT_FOUND, "Rank type not found"),
         INVALID_RANK_DURATION(HttpStatus.BAD_REQUEST, "Invalid rank duration"),
         RANK_NOT_FOUND(HttpStatus.NOT_FOUND, "Rank not found"),
+        INVALID_SERVER_NAME(HttpStatus.BAD_REQUEST, "Invalid server name"),
+        INVALID_SERVER_TYPE(HttpStatus.BAD_REQUEST, "Invalid server type"),
+        INVALID_SERVER_HOST(HttpStatus.BAD_REQUEST, "Invalid server host"),
+        INVALID_SERVER_PORT(HttpStatus.BAD_REQUEST, "Invalid server port"),
         ;
 
         private final HttpStatus status;

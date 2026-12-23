@@ -1,0 +1,56 @@
+package dev.lumenmp.backend.server;
+
+import dev.lumenmp.backend.exception.APIException;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+
+import java.time.Duration;
+import java.util.Comparator;
+import java.util.regex.Pattern;
+
+@Service
+@RequiredArgsConstructor
+public class GameServerService {
+
+    private static final Duration TTL = Duration.ofSeconds(15);
+
+    private static final Pattern ID_PATTERN = Pattern.compile("[a-z0-9_-]{1,32}");
+    private static final Pattern HOST_PATTERN = Pattern.compile("[A-Za-z0-9._:-]{1,253}");
+
+    private static final int MAX_PORT = 65_535;
+
+    private final GameServerRepository gameServerRepository;
+
+    public Mono<GameServer> heartbeat(final GameServer server) {
+        validate(server);
+        return this.gameServerRepository.save(server, TTL);
+    }
+
+    public Mono<Void> removeServer(final String name) {
+        return this.gameServerRepository.deleteByName(name);
+    }
+
+    public Flux<GameServer> findServers() {
+        return this.gameServerRepository.findAll().sort(Comparator.comparing(GameServer::name));
+    }
+
+    private static void validate(final GameServer server) {
+        if (!ID_PATTERN.matcher(server.name()).matches()) {
+            throw new APIException(APIException.ErrorCode.INVALID_SERVER_NAME);
+        }
+
+        if (server.type() == null || !ID_PATTERN.matcher(server.type()).matches()) {
+            throw new APIException(APIException.ErrorCode.INVALID_SERVER_TYPE);
+        }
+
+        if (server.host() == null || !HOST_PATTERN.matcher(server.host()).matches()) {
+            throw new APIException(APIException.ErrorCode.INVALID_SERVER_HOST);
+        }
+
+        if (server.port() < 1 || server.port() > MAX_PORT) {
+            throw new APIException(APIException.ErrorCode.INVALID_SERVER_PORT);
+        }
+    }
+}

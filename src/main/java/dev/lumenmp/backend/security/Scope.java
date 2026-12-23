@@ -13,6 +13,8 @@ public enum Scope {
     RANKS_READ("ranks:read"),
     RANKS_WRITE("ranks:write"),
     RANK_TYPES_WRITE("rank-types:write"),
+    SERVERS_READ("servers:read"),
+    SERVERS_WRITE("servers:write"),
     METRICS_READ("metrics:read"),
     ;
 

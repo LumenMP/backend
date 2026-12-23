@@ -1,0 +1,32 @@
+package dev.lumenmp.backend.server;
+
+import dev.lumenmp.backend.server.request.GameServerHeartbeatRequest;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.*;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+
+@RestController
+@RequestMapping("/api/servers")
+@RequiredArgsConstructor
+public final class GameServerController {
+
+    private final GameServerService gameServerService;
+
+    @PutMapping("/{name}")
+    public Mono<GameServer> heartbeat(
+            final @PathVariable String name, final @RequestBody GameServerHeartbeatRequest request) {
+        return this.gameServerService.heartbeat(
+                new GameServer(name, request.type(), request.host(), request.port()));
+    }
+
+    @DeleteMapping("/{name}")
+    public Mono<Void> removeServer(final @PathVariable String name) {
+        return this.gameServerService.removeServer(name);
+    }
+
+    @GetMapping
+    public Flux<GameServer> findServers() {
+        return this.gameServerService.findServers();
+    }
+}
