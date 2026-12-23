@@ -30,9 +30,7 @@ public class ProfileService {
             throw new APIException(APIException.ErrorCode.INVALID_PROFILE_ID);
         }
 
-        if (name == null || !NAME_PATTERN.matcher(name).matches()) {
-            throw new APIException(APIException.ErrorCode.INVALID_PROFILE_NAME);
-        }
+        validateName(name);
 
         return this.hasProfile(id)
                 .flatMap(idExists -> idExists
@@ -50,6 +48,7 @@ public class ProfileService {
             put = @CachePut(value = CACHE_NAME, key = "#profile.name.toLowerCase()"),
             evict = @CacheEvict(value = CACHE_NAME, key = "#profile.id"))
     public Mono<Profile> saveProfile(final Profile profile) {
+        validateName(profile.getName());
         return this.profileRepository
                 .save(profile)
                 .onErrorMap(
@@ -73,5 +72,11 @@ public class ProfileService {
     @Cacheable(value = CACHE_NAME, key = "#name.toLowerCase()")
     public Mono<Profile> findProfileByName(final String name) {
         return this.profileRepository.findByNameEqualsIgnoreCase(name);
+    }
+
+    private static void validateName(final String name) {
+        if (name == null || !NAME_PATTERN.matcher(name).matches()) {
+            throw new APIException(APIException.ErrorCode.INVALID_PROFILE_NAME);
+        }
     }
 }
