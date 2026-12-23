@@ -126,8 +126,8 @@ class RankTests {
         this.rankRepository.insert(expired).block();
         this.ok(this.send("POST", "/api/ranks", this.grantJson(this.owner, this.type, "null")));
 
-        final String all = this.ok(this.send("GET", "/api/ranks/owner?owner=" + this.owner, null));
-        final String active = this.ok(this.send("GET", "/api/ranks/active?owner=" + this.owner, null));
+        final String all = this.ok(this.send("GET", "/api/ranks/owner/" + this.owner, null));
+        final String active = this.ok(this.send("GET", "/api/ranks/owner/" + this.owner + "/active", null));
         assertTrue(all.contains(expired.getId().toString()), all);
         assertFalse(active.contains(expired.getId().toString()), active);
         assertTrue(active.contains(this.type), active);
@@ -139,8 +139,10 @@ class RankTests {
         final String body = "{\"uniqueId\":\"%s\",\"name\":\"%s\"}";
         this.fails(409, "PROFILE_ID_ALREADY_USED",
                 this.send("POST", "/api/profiles", body.formatted(this.owner, "Someone")));
-        this.fails(400, "INVALID_PROFILE_NAME",
-                this.send("POST", "/api/profiles", body.formatted(UUID.randomUUID(), "ab")));
+        for (final String name : new String[] {"ab", "a/b", "with space", "seventeen_letters"}) {
+            this.fails(400, "INVALID_PROFILE_NAME",
+                    this.send("POST", "/api/profiles", body.formatted(UUID.randomUUID(), name)));
+        }
     }
 
     @Test

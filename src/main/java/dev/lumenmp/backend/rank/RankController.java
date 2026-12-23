@@ -30,13 +30,13 @@ public final class RankController {
         return this.rankService.findRankById(id);
     }
 
-    @GetMapping("/owner")
-    public Flux<Rank> findRanks(final @RequestParam UUID owner) {
+    @GetMapping("/owner/{owner}")
+    public Flux<Rank> findRanks(final @PathVariable UUID owner) {
         return this.rankService.findRanksByOwner(owner);
     }
 
-    @GetMapping("/active")
-    public Flux<Rank> findActiveRanks(final @RequestParam UUID owner) {
+    @GetMapping("/owner/{owner}/active")
+    public Flux<Rank> findActiveRanks(final @PathVariable UUID owner) {
         return this.rankService.findActiveRanksByOwner(owner);
     }
 }
