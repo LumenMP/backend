@@ -24,9 +24,9 @@ public final class ProfileController {
         return this.profileService.saveProfile(profile);
     }
 
-    @GetMapping("/id")
-    public Mono<Profile> findProfile(final @RequestParam UUID uniqueId) {
-        return this.profileService.findProfileById(uniqueId);
+    @GetMapping("/{id}")
+    public Mono<Profile> findProfile(final @PathVariable UUID id) {
+        return this.profileService.findProfileById(id);
     }
 
     @GetMapping("/name")
