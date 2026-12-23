@@ -20,7 +20,6 @@ public class ProfileService {
 
     private final ProfileRepository profileRepository;
 
-    // Only the last @CachePut applies to a Mono, so the id entry is evicted and reloaded on the next read
     @Caching(
             put = @CachePut(value = CACHE_NAME, key = "#name.toLowerCase()"),
             evict = @CacheEvict(value = CACHE_NAME, key = "#id"))
@@ -45,7 +44,6 @@ public class ProfileService {
                         _ -> new APIException(APIException.ErrorCode.PROFILE_ID_ALREADY_USED));
     }
 
-    // Only the last @CachePut applies to a Mono, so the id entry is evicted and reloaded on the next read
     @Caching(
             put = @CachePut(value = CACHE_NAME, key = "#profile.name.toLowerCase()"),
             evict = @CacheEvict(value = CACHE_NAME, key = "#profile.id"))
