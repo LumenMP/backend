@@ -1,0 +1,36 @@
+package dev.lumenmp.backend.exception;
+
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+
+@Getter
+public final class APIException extends RuntimeException {
+
+    private final ErrorCode code;
+
+    public APIException(final ErrorCode code) {
+        super(code.getMessage());
+        this.code = code;
+    }
+
+    @Getter
+    @RequiredArgsConstructor
+    public enum ErrorCode {
+        INVALID_PROFILE_ID(HttpStatus.BAD_REQUEST, "Invalid profile id"),
+        INVALID_PROFILE_NAME(HttpStatus.BAD_REQUEST, "Invalid profile name"),
+        PROFILE_ID_ALREADY_USED(HttpStatus.CONFLICT, "Profile id is already used"),
+        PROFILE_NAME_ALREADY_USED(HttpStatus.CONFLICT, "Profile name is already used"),
+        PROFILE_NOT_FOUND(HttpStatus.NOT_FOUND, "Profile not found"),
+        INVALID_RANK_TYPE_ID(HttpStatus.BAD_REQUEST, "Invalid rank type id"),
+        INVALID_RANK_TYPE_NAME(HttpStatus.BAD_REQUEST, "Invalid rank type name"),
+        RANK_TYPE_ID_ALREADY_USED(HttpStatus.CONFLICT, "Rank type id is already used"),
+        RANK_TYPE_NOT_FOUND(HttpStatus.NOT_FOUND, "Rank type not found"),
+        INVALID_RANK_DURATION(HttpStatus.BAD_REQUEST, "Invalid rank duration"),
+        RANK_NOT_FOUND(HttpStatus.NOT_FOUND, "Rank not found"),
+        ;
+
+        private final HttpStatus status;
+        private final String message;
+    }
+}
