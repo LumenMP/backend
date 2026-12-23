@@ -37,7 +37,7 @@ class ApiKeySecurityTests {
 
     @Test
     void rejectsMissingAndUnknownKeys() throws Exception {
-        final String path = "/api/profiles/id?uniqueId=" + UUID.randomUUID();
+        final String path = "/api/profiles/" + UUID.randomUUID();
         assertEquals(401, this.send("GET", path, null, null).statusCode());
         assertEquals(401, this.send("GET", path, "lmp_unknown", null).statusCode());
     }
@@ -50,7 +50,7 @@ class ApiKeySecurityTests {
         final var created = this.send("POST", "/api/profiles", this.key(Scope.PROFILES_WRITE), body);
         assertEquals(200, created.statusCode(), created.body());
 
-        final var found = this.send("GET", "/api/profiles/id?uniqueId=" + id, this.key(Scope.PROFILES_READ), null);
+        final var found = this.send("GET", "/api/profiles/" + id, this.key(Scope.PROFILES_READ), null);
         assertEquals(200, found.statusCode(), found.body());
         assertTrue(found.body().contains("Steve"), found.body());
     }
@@ -59,7 +59,7 @@ class ApiKeySecurityTests {
     void enforcesScopes() throws Exception {
         final String read = this.key(Scope.PROFILES_READ);
         final String write = this.key(Scope.PROFILES_WRITE);
-        final String path = "/api/profiles/id?uniqueId=" + UUID.randomUUID();
+        final String path = "/api/profiles/" + UUID.randomUUID();
 
         assertEquals(403, this.send("POST", "/api/profiles", read, "{}").statusCode());
         assertEquals(403, this.send("PUT", "/api/profiles", read, "{}").statusCode());
@@ -72,7 +72,7 @@ class ApiKeySecurityTests {
     void rejectsRevokedKeys() throws Exception {
         final var created =
                 this.apiKeyService.createKey("test", Set.of(Scope.PROFILES_READ)).block();
-        final String path = "/api/profiles/id?uniqueId=" + UUID.randomUUID();
+        final String path = "/api/profiles/" + UUID.randomUUID();
         assertEquals(200, this.send("GET", path, created.key(), null).statusCode());
 
         this.apiKeyService.revokeKey(created.id()).block();
@@ -90,7 +90,7 @@ class ApiKeySecurityTests {
     @Test
     void keepsHealthPublicAndErrorStatuses() throws Exception {
         assertEquals(200, this.send("GET", "/actuator/health", null, null).statusCode());
-        assertEquals(400, this.send("GET", "/api/profiles/id", this.key(Scope.PROFILES_READ), null).statusCode());
+        assertEquals(400, this.send("GET", "/api/profiles/not-a-uuid", this.key(Scope.PROFILES_READ), null).statusCode());
     }
 
     private String key(final Scope scope) {
