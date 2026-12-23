@@ -64,7 +64,7 @@ class RankTests {
         this.fails(404, "RANK_TYPE_NOT_FOUND", this.send("PUT", "/api/rank-types", typeJson("missing", 1)));
 
         this.ok(this.send("PUT", "/api/rank-types", typeJson(this.type, 77)));
-        final String found = this.ok(this.send("GET", "/api/rank-types/id?id=" + this.type, null));
+        final String found = this.ok(this.send("GET", "/api/rank-types/" + this.type, null));
         assertTrue(found.contains("\"weight\":77") && found.contains("\"staff\":true"), found);
 
         final String heavier = this.type + "-top";
@@ -72,8 +72,8 @@ class RankTests {
         final String all = this.ok(this.send("GET", "/api/rank-types", null));
         assertTrue(all.indexOf(heavier) < all.indexOf("\"" + this.type + "\""), all);
 
-        this.ok(this.send("DELETE", "/api/rank-types/id?id=" + heavier, null));
-        assertEquals("", this.ok(this.send("GET", "/api/rank-types/id?id=" + heavier, null)));
+        this.ok(this.send("DELETE", "/api/rank-types/" + heavier, null));
+        assertEquals("", this.ok(this.send("GET", "/api/rank-types/" + heavier, null)));
     }
 
     @Test
@@ -83,11 +83,11 @@ class RankTests {
 
         final Rank rank = this.rankRepository.findByOwnerOrderByGrantedAtDesc(this.owner).blockFirst();
         assertEquals(Duration.ofDays(30), rank.getDuration());
-        assertTrue(this.ok(this.send("GET", "/api/ranks/id?id=" + rank.getId(), null)).contains(this.type));
+        assertTrue(this.ok(this.send("GET", "/api/ranks/" + rank.getId(), null)).contains(this.type));
 
-        this.ok(this.send("DELETE", "/api/ranks/id?id=" + rank.getId(), null));
-        this.fails(404, "RANK_NOT_FOUND", this.send("DELETE", "/api/ranks/id?id=" + rank.getId(), null));
-        this.ok(this.send("DELETE", "/api/rank-types/id?id=" + this.type, null));
+        this.ok(this.send("DELETE", "/api/ranks/" + rank.getId(), null));
+        this.fails(404, "RANK_NOT_FOUND", this.send("DELETE", "/api/ranks/" + rank.getId(), null));
+        this.ok(this.send("DELETE", "/api/rank-types/" + this.type, null));
     }
 
     @Test
@@ -98,13 +98,13 @@ class RankTests {
         this.ok(this.send("POST", "/api/ranks", this.grantJson(this.owner, this.type, "\"P1D\"")));
         this.ok(this.send("POST", "/api/ranks", this.grantJson(this.owner, other, "null")));
 
-        this.ok(this.send("DELETE", "/api/rank-types/id?id=" + this.type, null));
+        this.ok(this.send("DELETE", "/api/rank-types/" + this.type, null));
 
-        assertEquals("", this.ok(this.send("GET", "/api/rank-types/id?id=" + this.type, null)));
+        assertEquals("", this.ok(this.send("GET", "/api/rank-types/" + this.type, null)));
         final var remaining = this.rankRepository.findByOwnerOrderByGrantedAtDesc(this.owner).collectList().block();
         assertEquals(1, remaining.size());
         assertEquals(other, remaining.getFirst().getRankType());
-        this.fails(404, "RANK_TYPE_NOT_FOUND", this.send("DELETE", "/api/rank-types/id?id=" + this.type, null));
+        this.fails(404, "RANK_TYPE_NOT_FOUND", this.send("DELETE", "/api/rank-types/" + this.type, null));
     }
 
     @Test
@@ -150,7 +150,7 @@ class RankTests {
         assertEquals(403, this.send("GET", "/api/rank-types", null).statusCode());
         this.key = this.key(Scope.RANKS_READ, Scope.RANK_TYPES_WRITE);
         assertEquals(403, this.send("POST", "/api/ranks", "{}").statusCode());
-        assertEquals(403, this.send("DELETE", "/api/ranks/id?id=" + UUID.randomUUID(), null).statusCode());
+        assertEquals(403, this.send("DELETE", "/api/ranks/" + UUID.randomUUID(), null).statusCode());
     }
 
     private static String typeJson(final String id, final int weight) {

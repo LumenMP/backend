@@ -20,13 +20,13 @@ public final class RankController {
         return this.rankService.grantRank(request);
     }
 
-    @DeleteMapping("/id")
-    public Mono<Void> revokeRank(final @RequestParam UUID id) {
+    @DeleteMapping("/{id}")
+    public Mono<Void> revokeRank(final @PathVariable UUID id) {
         return this.rankService.revokeRank(id);
     }
 
-    @GetMapping("/id")
-    public Mono<Rank> findRank(final @RequestParam UUID id) {
+    @GetMapping("/{id}")
+    public Mono<Rank> findRank(final @PathVariable UUID id) {
         return this.rankService.findRankById(id);
     }
 

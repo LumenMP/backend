@@ -22,8 +22,8 @@ public final class RankTypeController {
         return this.rankTypeService.saveRankType(rankType);
     }
 
-    @DeleteMapping("/id")
-    public Mono<Void> deleteRankType(final @RequestParam String id) {
+    @DeleteMapping("/{id}")
+    public Mono<Void> deleteRankType(final @PathVariable String id) {
         return this.rankTypeService.deleteRankType(id);
     }
 
@@ -32,8 +32,8 @@ public final class RankTypeController {
         return this.rankTypeService.findRankTypes();
     }
 
-    @GetMapping("/id")
-    public Mono<RankType> findRankType(final @RequestParam String id) {
+    @GetMapping("/{id}")
+    public Mono<RankType> findRankType(final @PathVariable String id) {
         return this.rankTypeService.findRankTypeById(id);
     }
 }
