@@ -1,0 +1,72 @@
+package dev.lumenmp.backend.rank;
+
+import dev.lumenmp.backend.exception.APIException;
+import dev.lumenmp.backend.profile.ProfileService;
+import dev.lumenmp.backend.rank.request.RankGrantRequest;
+import dev.lumenmp.backend.rank.type.RankTypeService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class RankService {
+
+    private static final Duration MAX_DURATION = Duration.ofDays(36_500);
+
+    private final RankRepository rankRepository;
+    private final RankTypeService rankTypeService;
+    private final ProfileService profileService;
+
+    public Mono<Rank> grantRank(final RankGrantRequest request) {
+        if (request.owner() == null) {
+            throw new APIException(APIException.ErrorCode.INVALID_PROFILE_ID);
+        }
+
+        if (request.rankType() == null) {
+            throw new APIException(APIException.ErrorCode.INVALID_RANK_TYPE_ID);
+        }
+
+        final Duration duration = request.duration();
+        if (duration != null && (!duration.isPositive() || duration.compareTo(MAX_DURATION) > 0)) {
+            throw new APIException(APIException.ErrorCode.INVALID_RANK_DURATION);
+        }
+
+        return this.profileService
+                .hasProfile(request.owner())
+                .flatMap(exists -> exists
+                        ? this.rankTypeService.requireRankType(request.rankType())
+                        : Mono.error(new APIException(APIException.ErrorCode.PROFILE_NOT_FOUND)))
+                .flatMap(rankType -> this.rankRepository.insert(new Rank(
+                        UUID.randomUUID(),
+                        request.source(),
+                        request.owner(),
+                        rankType.getId(),
+                        duration,
+                        Instant.now())));
+    }
+
+    public Mono<Void> revokeRank(final UUID id) {
+        return this.rankRepository
+                .findById(id)
+                .switchIfEmpty(Mono.error(() -> new APIException(APIException.ErrorCode.RANK_NOT_FOUND)))
+                .flatMap(this.rankRepository::delete);
+    }
+
+    public Mono<Rank> findRankById(final UUID id) {
+        return this.rankRepository.findById(id);
+    }
+
+    public Flux<Rank> findRanksByOwner(final UUID owner) {
+        return this.rankRepository.findByOwnerOrderByGrantedAtDesc(owner);
+    }
+
+    public Flux<Rank> findActiveRanksByOwner(final UUID owner) {
+        return this.findRanksByOwner(owner).filter(rank -> !rank.expired(Instant.now()));
+    }
+}
