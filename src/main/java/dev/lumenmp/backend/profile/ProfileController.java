@@ -29,8 +29,8 @@ public final class ProfileController {
         return this.profileService.findProfileById(id);
     }
 
-    @GetMapping("/name")
-    public Mono<Profile> findProfile(final @RequestParam String name) {
+    @GetMapping("/name/{name}")
+    public Mono<Profile> findProfile(final @PathVariable String name) {
         return this.profileService.findProfileByName(name);
     }
 }

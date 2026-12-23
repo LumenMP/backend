@@ -11,12 +11,14 @@ import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 @Service
 @RequiredArgsConstructor
 public class ProfileService {
 
     private static final String CACHE_NAME = "profiles";
+    private static final Pattern NAME_PATTERN = Pattern.compile("[A-Za-z0-9_]{3,16}");
 
     private final ProfileRepository profileRepository;
 
@@ -28,7 +30,7 @@ public class ProfileService {
             throw new APIException(APIException.ErrorCode.INVALID_PROFILE_ID);
         }
 
-        if (name == null || name.length() < 3 || name.length() > 16) {
+        if (name == null || !NAME_PATTERN.matcher(name).matches()) {
             throw new APIException(APIException.ErrorCode.INVALID_PROFILE_NAME);
         }
 
