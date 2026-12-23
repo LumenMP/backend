@@ -53,6 +53,10 @@ class ApiKeySecurityTests {
         final var found = this.send("GET", "/api/profiles/" + id, this.key(Scope.PROFILES_READ), null);
         assertEquals(200, found.statusCode(), found.body());
         assertTrue(found.body().contains("Steve"), found.body());
+
+        final var byName = this.send("GET", "/api/profiles/name/steve", this.key(Scope.PROFILES_READ), null);
+        assertEquals(200, byName.statusCode(), byName.body());
+        assertTrue(byName.body().contains(id.toString()), byName.body());
     }
 
     @Test
