@@ -23,7 +23,6 @@ public final class APIException extends RuntimeException {
         PROFILE_NAME_ALREADY_USED(HttpStatus.CONFLICT, "Profile name is already used"),
         PROFILE_NOT_FOUND(HttpStatus.NOT_FOUND, "Profile not found"),
         INVALID_RANK_TYPE_ID(HttpStatus.BAD_REQUEST, "Invalid rank type id"),
-        INVALID_RANK_TYPE_NAME(HttpStatus.BAD_REQUEST, "Invalid rank type name"),
         RANK_TYPE_ID_ALREADY_USED(HttpStatus.CONFLICT, "Rank type id is already used"),
         RANK_TYPE_NOT_FOUND(HttpStatus.NOT_FOUND, "Rank type not found"),
         INVALID_RANK_DURATION(HttpStatus.BAD_REQUEST, "Invalid rank duration"),
