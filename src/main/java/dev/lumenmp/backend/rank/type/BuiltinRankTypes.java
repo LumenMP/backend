@@ -18,7 +18,7 @@ public final class BuiltinRankTypes implements ApplicationRunner {
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
 
     private static final List<RankType> DEFAULTS = List.of(
-            new RankType("default", 0, false, true, false),
+            new RankType(RankTypeService.DEFAULT_ID, 0, false, true, false),
             new RankType("admin", 1000, true, true, true));
 
     private final RankTypeRepository rankTypeRepository;

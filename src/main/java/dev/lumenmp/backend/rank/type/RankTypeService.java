@@ -15,6 +15,8 @@ import java.util.regex.Pattern;
 @RequiredArgsConstructor
 public class RankTypeService {
 
+    public static final String DEFAULT_ID = "default";
+
     private static final Pattern ID_PATTERN = Pattern.compile("[a-z0-9_-]{1,32}");
 
     private final RankTypeRepository rankTypeRepository;
@@ -35,6 +37,10 @@ public class RankTypeService {
     }
 
     public Mono<Void> deleteRankType(final String id) {
+        if (DEFAULT_ID.equals(id)) {
+            throw new APIException(APIException.ErrorCode.RANK_TYPE_NOT_DELETABLE);
+        }
+
         return this.requireRankType(id)
                 .flatMap(_ -> this.rankRepository.deleteByRankType(id).then(this.rankTypeRepository.deleteById(id)));
     }

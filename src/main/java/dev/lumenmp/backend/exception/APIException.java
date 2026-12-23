@@ -25,6 +25,7 @@ public final class APIException extends RuntimeException {
         INVALID_RANK_TYPE_ID(HttpStatus.BAD_REQUEST, "Invalid rank type id"),
         RANK_TYPE_ID_ALREADY_USED(HttpStatus.CONFLICT, "Rank type id is already used"),
         RANK_TYPE_NOT_FOUND(HttpStatus.NOT_FOUND, "Rank type not found"),
+        RANK_TYPE_NOT_DELETABLE(HttpStatus.CONFLICT, "Rank type cannot be deleted"),
         INVALID_RANK_DURATION(HttpStatus.BAD_REQUEST, "Invalid rank duration"),
         RANK_NOT_FOUND(HttpStatus.NOT_FOUND, "Rank not found"),
         INVALID_SERVER_NAME(HttpStatus.BAD_REQUEST, "Invalid server name"),
