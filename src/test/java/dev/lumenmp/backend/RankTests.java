@@ -40,7 +40,6 @@ class RankTests extends ApiTests {
     void managesRankTypes() throws Exception {
         this.fails(409, "RANK_TYPE_ID_ALREADY_USED", this.send("POST", "/api/rank-types", typeJson(this.type, 1)));
         this.fails(400, "INVALID_RANK_TYPE_ID", this.send("POST", "/api/rank-types", typeJson("Not Valid", 1)));
-        this.fails(400, "INVALID_RANK_TYPE_NAME", this.send("POST", "/api/rank-types", typeJson(this.type, 1).replace("\"Test\"", "null")));
         this.fails(404, "RANK_TYPE_NOT_FOUND", this.send("PUT", "/api/rank-types", typeJson("missing", 1)));
 
         this.ok(this.send("PUT", "/api/rank-types", typeJson(this.type, 77)));
@@ -54,6 +53,12 @@ class RankTests extends ApiTests {
 
         this.ok(this.send("DELETE", "/api/rank-types/" + heavier, null));
         assertEquals("", this.ok(this.send("GET", "/api/rank-types/" + heavier, null)));
+    }
+
+    @Test
+    void createsBuiltinRankTypes() throws Exception {
+        final String found = this.ok(this.send("GET", "/api/rank-types/default", null));
+        assertTrue(found.contains("\"id\":\"default\""), found);
     }
 
     @Test
@@ -124,7 +129,7 @@ class RankTests extends ApiTests {
     }
 
     private static String typeJson(final String id, final int weight) {
-        return "{\"id\":\"%s\",\"name\":\"Test\",\"display\":\"[T]\",\"weight\":%d,\"unlimitedHostingTickets\":false,\"visible\":true,\"staff\":true}"
+        return "{\"id\":\"%s\",\"weight\":%d,\"unlimitedHostingTickets\":false,\"visible\":true,\"staff\":true}"
                 .formatted(id, weight);
     }
 

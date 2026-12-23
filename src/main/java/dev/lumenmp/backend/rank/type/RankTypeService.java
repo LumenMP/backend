@@ -57,9 +57,5 @@ public class RankTypeService {
         if (rankType.getId() == null || !ID_PATTERN.matcher(rankType.getId()).matches()) {
             throw new APIException(APIException.ErrorCode.INVALID_RANK_TYPE_ID);
         }
-
-        if (rankType.getName() == null || rankType.getName().isBlank()) {
-            throw new APIException(APIException.ErrorCode.INVALID_RANK_TYPE_NAME);
-        }
     }
 }

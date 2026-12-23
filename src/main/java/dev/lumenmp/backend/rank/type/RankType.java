@@ -14,8 +14,6 @@ public class RankType {
 
     @Id
     private String id;
-    private String name;
-    private String display;
 
     private int weight;
 
