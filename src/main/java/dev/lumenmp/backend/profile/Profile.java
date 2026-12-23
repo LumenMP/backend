@@ -8,6 +8,7 @@ import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
+import java.util.Locale;
 import java.util.UUID;
 
 @Document(collection = "profiles")
@@ -24,6 +25,8 @@ public class Profile {
 
     private int hostingTickets = 0;
     private int coins = 0;
+
+    private Locale locale = Locale.FRANCE;
 
     private Instant createdAt = Instant.now();
 

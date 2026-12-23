@@ -7,11 +7,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.util.Locale;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ProfileTests extends ApiTests {
 
@@ -51,6 +53,22 @@ class ProfileTests extends ApiTests {
         this.profileService.createProfile(id, name(id)).block();
 
         this.ok(this.send("PUT", "/api/profiles", saveJson(id, "\"r" + name(id) + "\"")));
+    }
+
+    @Test
+    void savesLocales() throws Exception {
+        this.key = this.key(Scope.PROFILES_READ, Scope.PROFILES_WRITE);
+        final UUID id = UUID.randomUUID();
+        this.profileService.createProfile(id, name(id)).block();
+        assertEquals(Locale.FRANCE, this.profileService.findProfileById(id).block().getLocale());
+
+        final String json = saveJson(id, "\"" + name(id) + "\"").replace("}", ",\"locale\":\"en-US\"}");
+        this.ok(this.send("PUT", "/api/profiles", json));
+
+        for (int i = 0; i < 2; i++) {
+            final String found = this.ok(this.send("GET", "/api/profiles/" + id, null));
+            assertTrue(found.contains("\"locale\":\"en-US\""), found);
+        }
     }
 
     @Test
