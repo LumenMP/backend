@@ -1,5 +1,7 @@
 package dev.lumenmp.backend.rank.type;
 
+import dev.lumenmp.backend.event.EventPublisher;
+import dev.lumenmp.backend.event.EventType;
 import dev.lumenmp.backend.exception.APIException;
 import dev.lumenmp.backend.rank.RankRepository;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +23,7 @@ public class RankTypeService {
 
     private final RankTypeRepository rankTypeRepository;
     private final RankRepository rankRepository;
+    private final EventPublisher eventPublisher;
 
     public Mono<RankType> createRankType(final RankType rankType) {
         validate(rankType);
@@ -33,7 +36,11 @@ public class RankTypeService {
 
     public Mono<RankType> saveRankType(final RankType rankType) {
         validate(rankType);
-        return this.requireRankType(rankType.getId()).flatMap(_ -> this.rankTypeRepository.save(rankType));
+        return this.requireRankType(rankType.getId())
+                .flatMap(_ -> this.rankTypeRepository.save(rankType))
+                .flatMap(saved -> this.eventPublisher
+                        .publish(EventType.RANK_TYPE_CHANGED, saved.getId())
+                        .thenReturn(saved));
     }
 
     public Mono<Void> deleteRankType(final String id) {
@@ -42,7 +49,10 @@ public class RankTypeService {
         }
 
         return this.requireRankType(id)
-                .flatMap(_ -> this.rankRepository.deleteByRankType(id).then(this.rankTypeRepository.deleteById(id)));
+                .flatMap(_ -> this.rankRepository
+                        .deleteByRankType(id)
+                        .then(this.rankTypeRepository.deleteById(id))
+                        .then(this.eventPublisher.publish(EventType.RANK_TYPE_DELETED, id)));
     }
 
     public Mono<RankType> findRankTypeById(final String id) {

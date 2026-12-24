@@ -1,5 +1,7 @@
 package dev.lumenmp.backend.rank;
 
+import dev.lumenmp.backend.event.EventPublisher;
+import dev.lumenmp.backend.event.EventType;
 import dev.lumenmp.backend.exception.APIException;
 import dev.lumenmp.backend.profile.ProfileService;
 import dev.lumenmp.backend.rank.request.RankGrantRequest;
@@ -24,6 +26,7 @@ public class RankService {
     private final RankRepository rankRepository;
     private final RankTypeService rankTypeService;
     private final ProfileService profileService;
+    private final EventPublisher eventPublisher;
 
     public Mono<Rank> grantRank(final RankGrantRequest request) {
         if (request.owner() == null) {
@@ -50,14 +53,15 @@ public class RankService {
                         request.owner(),
                         rankType.getId(),
                         duration,
-                        Instant.now())));
+                        Instant.now())))
+                .flatMap(rank -> this.publishChange(rank).thenReturn(rank));
     }
 
     public Mono<Void> revokeRank(final UUID id) {
         return this.rankRepository
                 .findById(id)
                 .switchIfEmpty(Mono.error(() -> new APIException(APIException.ErrorCode.RANK_NOT_FOUND)))
-                .flatMap(this.rankRepository::delete);
+                .flatMap(rank -> this.rankRepository.delete(rank).then(this.publishChange(rank)));
     }
 
     public Mono<Rank> findRankById(final UUID id) {
@@ -82,5 +86,9 @@ public class RankService {
                         .max(Comparator.comparingInt(RankType::getWeight))
                         .map(Mono::just)
                         .orElseGet(() -> this.rankTypeService.requireRankType(RankTypeService.DEFAULT_ID)));
+    }
+
+    private Mono<Void> publishChange(final Rank rank) {
+        return this.eventPublisher.publish(EventType.RANKS_CHANGED, rank.getOwner().toString());
     }
 }
