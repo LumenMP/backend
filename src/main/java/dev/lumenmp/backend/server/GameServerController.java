@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.util.Set;
 import java.util.UUID;
 
 @RestController
@@ -30,6 +31,16 @@ public final class GameServerController {
     @GetMapping
     public Flux<GameServer> findServers() {
         return this.gameServerService.findServers();
+    }
+
+    @GetMapping("/players")
+    public Flux<UUID> findPlayersByType(final @RequestParam("type") Set<String> types) {
+        return this.gameServerService.findPlayersByType(types);
+    }
+
+    @GetMapping("/players/{id}")
+    public Mono<GameServer> findServerByPlayer(final @PathVariable UUID id) {
+        return this.gameServerService.findServerByPlayer(id);
     }
 
     @GetMapping("/{name}/players")

@@ -13,6 +13,7 @@ import java.util.Comparator;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -36,16 +37,16 @@ public class GameServerService {
                 .defaultIfEmpty(false)
                 .flatMap(known -> this.gameServerRepository
                         .save(server, TTL)
-                        .flatMap(saved -> this.gameServerRepository
-                                .savePlayers(saved.name(), players, TTL)
-                                .thenReturn(saved))
+                        .flatMap(saved -> this.updatePlayers(saved.name(), players).thenReturn(saved))
                         .flatMap(saved -> known ? Mono.just(saved) : this.publishChange(saved.name()).thenReturn(saved)));
     }
 
     public Mono<Void> removeServer(final String name) {
         return this.gameServerRepository
                 .deleteByName(name)
-                .flatMap(removed -> removed ? this.publishChange(name) : Mono.empty());
+                .flatMap(removed -> removed
+                        ? this.publishChange(name).then(this.publishPlayersChange(name))
+                        : Mono.empty());
     }
 
     public Flux<GameServer> findServers() {
@@ -54,6 +55,31 @@ public class GameServerService {
 
     public Flux<UUID> findPlayers(final String name) {
         return this.gameServerRepository.findPlayersByName(name);
+    }
+
+    public Mono<GameServer> findServerByPlayer(final UUID player) {
+        return this.gameServerRepository.findByPlayer(player);
+    }
+
+    public Flux<UUID> findPlayersByType(final Set<String> types) {
+        return this.gameServerRepository
+                .findAll()
+                .filter(server -> types.contains(server.type()))
+                .flatMap(server -> this.gameServerRepository.findPlayersByName(server.name()))
+                .distinct();
+    }
+
+    private Mono<Void> updatePlayers(final String name, final Set<UUID> players) {
+        return this.gameServerRepository
+                .findPlayersByName(name)
+                .collect(Collectors.toSet())
+                .flatMap(previous -> this.gameServerRepository
+                        .savePlayers(name, players, TTL)
+                        .then(previous.equals(players) ? Mono.empty() : this.publishPlayersChange(name)));
+    }
+
+    private Mono<Void> publishPlayersChange(final String name) {
+        return this.eventPublisher.publish(EventType.SERVER_PLAYERS_CHANGED, name);
     }
 
     private Mono<Void> publishChange(final String name) {

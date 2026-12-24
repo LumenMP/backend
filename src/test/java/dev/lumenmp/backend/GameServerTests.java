@@ -91,6 +91,49 @@ class GameServerTests extends ApiTests {
     }
 
     @Test
+    void listsThePlayersOfServerTypes() throws Exception {
+        final String suffix = UUID.randomUUID().toString().substring(0, 8);
+        final String first = UUID.randomUUID().toString();
+        final String second = UUID.randomUUID().toString();
+        final String third = UUID.randomUUID().toString();
+        this.register("a1-" + suffix, "a" + suffix, first);
+        this.register("a2-" + suffix, "a" + suffix, second);
+        this.register("b1-" + suffix, "b" + suffix, second);
+        this.register("c1-" + suffix, "c" + suffix, third);
+
+        final String one = this.ok(this.send("GET", "/api/servers/players?type=b" + suffix, null));
+        assertEquals("[\"" + second + "\"]", one);
+
+        final String several = this.ok(
+                this.send("GET", "/api/servers/players?type=a%s&type=b%s".formatted(suffix, suffix), null));
+        assertTrue(several.contains(first) && !several.contains(third), several);
+        assertEquals(several.indexOf(second), several.lastIndexOf(second), several);
+        assertTrue(several.contains(second), several);
+
+        assertEquals("[]", this.ok(this.send("GET", "/api/servers/players?type=unknown", null)));
+        assertEquals(400, this.send("GET", "/api/servers/players", null).statusCode());
+    }
+
+    @Test
+    void findsTheServerOfAPlayer() throws Exception {
+        final String player = UUID.randomUUID().toString();
+        final String path = "/api/servers/players/" + player;
+        assertEquals("", this.ok(this.send("GET", path, null)));
+
+        this.register(this.name, "lobby", player);
+        assertEquals(this.expected("10.0.0.1", 25565), this.ok(this.send("GET", path, null)));
+
+        this.ok(this.send("DELETE", this.path(), null));
+        assertEquals("", this.ok(this.send("GET", path, null)));
+        assertEquals(400, this.send("GET", "/api/servers/players/not-a-uuid", null).statusCode());
+    }
+
+    private void register(final String name, final String type, final String player) throws Exception {
+        final String body = json(type, "10.0.0.1", 25565).replace("}", ",\"players\":[\"" + player + "\"]}");
+        this.ok(this.send("PUT", "/api/servers/" + name, body));
+    }
+
+    @Test
     void rejectsInvalidServers() throws Exception {
         final String valid = json("lobby", "10.0.0.1", 25565);
         this.fails(400, "INVALID_SERVER_NAME", this.send("PUT", "/api/servers/Not.Valid", valid));

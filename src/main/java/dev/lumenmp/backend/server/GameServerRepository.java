@@ -13,6 +13,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -64,6 +65,14 @@ public class GameServerRepository {
                         HashFieldSetOption.upsert(),
                         Expiration.from(ttl))
                 .then();
+    }
+
+    public Mono<GameServer> findByPlayer(final UUID player) {
+        return this.players
+                .entries(PLAYERS_KEY)
+                .filter(entry -> List.of(entry.getValue()).contains(player))
+                .concatMap(entry -> this.findByName(entry.getKey()))
+                .next();
     }
 
     public Flux<UUID> findPlayersByName(final String name) {
