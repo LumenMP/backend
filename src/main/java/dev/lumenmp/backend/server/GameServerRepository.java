@@ -36,8 +36,12 @@ public class GameServerRepository {
                 .thenReturn(server);
     }
 
-    public Mono<Void> deleteByName(final String name) {
-        return this.servers.remove(KEY, name).then();
+    public Mono<GameServer> findByName(final String name) {
+        return this.servers.get(KEY, name);
+    }
+
+    public Mono<Boolean> deleteByName(final String name) {
+        return this.servers.remove(KEY, name).map(removed -> removed > 0);
     }
 
     public Flux<GameServer> findAll() {

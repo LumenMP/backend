@@ -1,5 +1,7 @@
 package dev.lumenmp.backend.server;
 
+import dev.lumenmp.backend.event.EventPublisher;
+import dev.lumenmp.backend.event.EventType;
 import dev.lumenmp.backend.exception.APIException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -22,18 +24,31 @@ public class GameServerService {
     private static final int MAX_PORT = 65_535;
 
     private final GameServerRepository gameServerRepository;
+    private final EventPublisher eventPublisher;
 
     public Mono<GameServer> heartbeat(final GameServer server) {
         validate(server);
-        return this.gameServerRepository.save(server, TTL);
+        return this.gameServerRepository
+                .findByName(server.name())
+                .map(server::equals)
+                .defaultIfEmpty(false)
+                .flatMap(known -> this.gameServerRepository
+                        .save(server, TTL)
+                        .flatMap(saved -> known ? Mono.just(saved) : this.publishChange(saved.name()).thenReturn(saved)));
     }
 
     public Mono<Void> removeServer(final String name) {
-        return this.gameServerRepository.deleteByName(name);
+        return this.gameServerRepository
+                .deleteByName(name)
+                .flatMap(removed -> removed ? this.publishChange(name) : Mono.empty());
     }
 
     public Flux<GameServer> findServers() {
         return this.gameServerRepository.findAll().sort(Comparator.comparing(GameServer::name));
+    }
+
+    private Mono<Void> publishChange(final String name) {
+        return this.eventPublisher.publish(EventType.SERVERS_CHANGED, name);
     }
 
     private static void validate(final GameServer server) {
