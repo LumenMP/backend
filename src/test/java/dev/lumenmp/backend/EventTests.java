@@ -50,6 +50,34 @@ class EventTests extends ApiTests {
     }
 
     @Test
+    void publishesOnlyActualPlayerChanges() throws Exception {
+        this.key = this.key(Scope.SERVERS_WRITE);
+        final String name = "e" + UUID.randomUUID().toString().substring(0, 8);
+        final String path = "/api/servers/" + name;
+        final String body = "{\"type\":\"lobby\",\"host\":\"localhost\",\"port\":1,\"players\":[%s]}";
+        final String first = "\"" + UUID.randomUUID() + "\"";
+        final String second = "\"" + UUID.randomUUID() + "\"";
+        this.ok(this.send("PUT", path, body.formatted("")));
+        final var container = this.listen();
+        try {
+            this.ok(this.send("PUT", path, body.formatted(first + "," + second)));
+            assertEquals("events:server-players.changed " + name, this.events.poll(5, TimeUnit.SECONDS));
+
+            this.ok(this.send("PUT", path, body.formatted(second + "," + first)));
+            assertNull(this.events.poll(500, TimeUnit.MILLISECONDS));
+
+            this.ok(this.send("PUT", path, body.formatted(first)));
+            assertEquals("events:server-players.changed " + name, this.events.poll(5, TimeUnit.SECONDS));
+
+            this.ok(this.send("DELETE", path, null));
+            assertEquals("events:servers.changed " + name, this.events.poll(5, TimeUnit.SECONDS));
+            assertEquals("events:server-players.changed " + name, this.events.poll(5, TimeUnit.SECONDS));
+        } finally {
+            container.destroy();
+        }
+    }
+
+    @Test
     void publishesOnlyActualServerChanges() throws Exception {
         this.key = this.key(Scope.SERVERS_WRITE);
         final String name = "e" + UUID.randomUUID().toString().substring(0, 8);

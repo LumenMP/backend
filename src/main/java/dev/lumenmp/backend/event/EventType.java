@@ -11,6 +11,7 @@ public enum EventType {
     RANK_TYPE_CHANGED("rank-type.changed"),
     RANK_TYPE_DELETED("rank-type.deleted"),
     SERVERS_CHANGED("servers.changed"),
+    SERVER_PLAYERS_CHANGED("server-players.changed"),
     ;
 
     private final String value;
