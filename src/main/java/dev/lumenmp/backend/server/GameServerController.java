@@ -6,6 +6,8 @@ import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.util.UUID;
+
 @RestController
 @RequestMapping("/api/servers")
 @RequiredArgsConstructor
@@ -17,7 +19,7 @@ public final class GameServerController {
     public Mono<GameServer> heartbeat(
             final @PathVariable String name, final @RequestBody GameServerHeartbeatRequest request) {
         return this.gameServerService.heartbeat(
-                new GameServer(name, request.type(), request.host(), request.port()));
+                new GameServer(name, request.type(), request.host(), request.port()), request.players());
     }
 
     @DeleteMapping("/{name}")
@@ -28,5 +30,10 @@ public final class GameServerController {
     @GetMapping
     public Flux<GameServer> findServers() {
         return this.gameServerService.findServers();
+    }
+
+    @GetMapping("/{name}/players")
+    public Flux<UUID> findPlayers(final @PathVariable String name) {
+        return this.gameServerService.findPlayers(name);
     }
 }

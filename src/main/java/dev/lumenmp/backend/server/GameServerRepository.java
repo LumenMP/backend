@@ -14,20 +14,29 @@ import reactor.core.publisher.Mono;
 
 import java.time.Duration;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 @Repository
 public class GameServerRepository {
 
     private static final String KEY = "servers";
+    private static final String PLAYERS_KEY = "server-players";
 
     private final ReactiveHashOperations<String, String, GameServer> servers;
+    private final ReactiveHashOperations<String, String, UUID[]> players;
 
     public GameServerRepository(final ReactiveRedisConnectionFactory connectionFactory) {
-        final var context = RedisSerializationContext.<String, GameServer>newSerializationContext(
-                        RedisSerializer.string())
-                .hashValue(new JacksonJsonRedisSerializer<>(GameServer.class))
+        this.servers = hashOperations(connectionFactory, GameServer.class);
+        this.players = hashOperations(connectionFactory, UUID[].class);
+    }
+
+    private static <T> ReactiveHashOperations<String, String, T> hashOperations(
+            final ReactiveRedisConnectionFactory connectionFactory, final Class<T> type) {
+        final var context = RedisSerializationContext.<String, T>newSerializationContext(RedisSerializer.string())
+                .hashValue(new JacksonJsonRedisSerializer<>(type))
                 .build();
-        this.servers = new ReactiveRedisTemplate<>(connectionFactory, context).opsForHash();
+        return new ReactiveRedisTemplate<>(connectionFactory, context).opsForHash();
     }
 
     public Mono<GameServer> save(final GameServer server, final Duration ttl) {
@@ -41,7 +50,24 @@ public class GameServerRepository {
     }
 
     public Mono<Boolean> deleteByName(final String name) {
-        return this.servers.remove(KEY, name).map(removed -> removed > 0);
+        return this.players
+                .remove(PLAYERS_KEY, name)
+                .then(this.servers.remove(KEY, name))
+                .map(removed -> removed > 0);
+    }
+
+    public Mono<Void> savePlayers(final String name, final Set<UUID> players, final Duration ttl) {
+        return this.players
+                .putAndExpire(
+                        PLAYERS_KEY,
+                        Map.of(name, players.toArray(UUID[]::new)),
+                        HashFieldSetOption.upsert(),
+                        Expiration.from(ttl))
+                .then();
+    }
+
+    public Flux<UUID> findPlayersByName(final String name) {
+        return this.players.get(PLAYERS_KEY, name).flatMapMany(Flux::fromArray);
     }
 
     public Flux<GameServer> findAll() {

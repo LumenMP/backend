@@ -10,6 +10,8 @@ import reactor.core.publisher.Mono;
 
 import java.time.Duration;
 import java.util.Comparator;
+import java.util.Set;
+import java.util.UUID;
 import java.util.regex.Pattern;
 
 @Service
@@ -26,7 +28,7 @@ public class GameServerService {
     private final GameServerRepository gameServerRepository;
     private final EventPublisher eventPublisher;
 
-    public Mono<GameServer> heartbeat(final GameServer server) {
+    public Mono<GameServer> heartbeat(final GameServer server, final Set<UUID> players) {
         validate(server);
         return this.gameServerRepository
                 .findByName(server.name())
@@ -34,6 +36,9 @@ public class GameServerService {
                 .defaultIfEmpty(false)
                 .flatMap(known -> this.gameServerRepository
                         .save(server, TTL)
+                        .flatMap(saved -> this.gameServerRepository
+                                .savePlayers(saved.name(), players, TTL)
+                                .thenReturn(saved))
                         .flatMap(saved -> known ? Mono.just(saved) : this.publishChange(saved.name()).thenReturn(saved)));
     }
 
@@ -45,6 +50,10 @@ public class GameServerService {
 
     public Flux<GameServer> findServers() {
         return this.gameServerRepository.findAll().sort(Comparator.comparing(GameServer::name));
+    }
+
+    public Flux<UUID> findPlayers(final String name) {
+        return this.gameServerRepository.findPlayersByName(name);
     }
 
     private Mono<Void> publishChange(final String name) {

@@ -70,6 +70,27 @@ class GameServerTests extends ApiTests {
     }
 
     @Test
+    void listsThePlayersOfAServer() throws Exception {
+        final UUID player = UUID.randomUUID();
+        final String players = this.path() + "/players";
+        final String body = json("lobby", "10.0.0.1", 25565);
+        assertEquals("[]", this.ok(this.send("GET", players, null)));
+
+        this.ok(this.send("PUT", this.path(), body.replace("}", ",\"players\":[\"" + player + "\"]}")));
+        assertEquals("[\"" + player + "\"]", this.ok(this.send("GET", players, null)));
+        assertFalse(this.list().contains(player.toString()));
+        final var expirations = this.redis.opsForHash().getTimeToLive("server-players", List.of(this.name)).block();
+        assertTrue(expirations.ttlOf(this.name).isPositive());
+
+        this.ok(this.send("PUT", this.path(), body));
+        assertEquals("[]", this.ok(this.send("GET", players, null)));
+
+        this.ok(this.send("PUT", this.path(), body.replace("}", ",\"players\":[\"" + player + "\"]}")));
+        this.ok(this.send("DELETE", this.path(), null));
+        assertEquals("[]", this.ok(this.send("GET", players, null)));
+    }
+
+    @Test
     void rejectsInvalidServers() throws Exception {
         final String valid = json("lobby", "10.0.0.1", 25565);
         this.fails(400, "INVALID_SERVER_NAME", this.send("PUT", "/api/servers/Not.Valid", valid));
