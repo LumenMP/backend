@@ -52,7 +52,10 @@ class ProfileTests extends ApiTests {
         final UUID id = UUID.randomUUID();
         this.profileService.createProfile(id, name(id)).block();
 
+        assertNotNull(this.profileService.findProfileByName(name(id)).block());
         this.ok(this.send("PUT", "/api/profiles", saveJson(id, "\"r" + name(id) + "\"")));
+        assertNull(this.profileService.findProfileByName(name(id)).block());
+        assertNotNull(this.profileService.findProfileByName("r" + name(id)).block());
     }
 
     @Test
