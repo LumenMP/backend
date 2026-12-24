@@ -6,8 +6,13 @@ services:
       - 'MONGO_INITDB_ROOT_PASSWORD=secret'
       - 'MONGO_INITDB_ROOT_USERNAME=root'
     ports:
-      - '27017'
+      - '27017:27017'
+    volumes:
+      - 'mongodb-data:/data/db'
   redis:
     image: 'redis:latest'
     ports:
-      - '6379'
+      - '6379:6379'
+
+volumes:
+  mongodb-data:
