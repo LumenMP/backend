@@ -63,7 +63,7 @@ class ProfileTests extends ApiTests {
         this.key = this.key(Scope.PROFILES_READ, Scope.PROFILES_WRITE);
         final UUID id = UUID.randomUUID();
         this.profileService.createProfile(id, name(id)).block();
-        assertEquals(Locale.FRANCE, this.profileService.findProfileById(id).block().getLocale());
+        assertEquals(Locale.of("fr"), this.profileService.findProfileById(id).block().getLocale());
 
         final String json = saveJson(id, "\"" + name(id) + "\"").replace("}", ",\"locale\":\"en-US\"}");
         this.ok(this.send("PUT", "/api/profiles", json));
