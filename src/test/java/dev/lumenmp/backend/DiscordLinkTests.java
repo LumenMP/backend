@@ -43,6 +43,20 @@ class DiscordLinkTests extends ApiTests {
     }
 
     @Test
+    void keepsOnlyTheLatestCodeOfAProfile() throws Exception {
+        final UUID id = this.createProfile();
+        final String otherProfileCode = this.createCode(this.createProfile());
+        final String first = this.createCode(id);
+        final String second = this.createCode(id);
+        final String latest = this.createCode(id);
+
+        this.fails(404, "DISCORD_LINK_CODE_NOT_FOUND", this.link(first, "90351110224678906"));
+        this.ok(this.link(latest, "90351110224678906"));
+        this.fails(404, "DISCORD_LINK_CODE_NOT_FOUND", this.link(second, "90351110224678907"));
+        this.ok(this.link(otherProfileCode, "90351110224678907"));
+    }
+
+    @Test
     void expiresCodes() throws Exception {
         final String code = this.createCode(this.createProfile());
 

@@ -20,6 +20,7 @@ import java.util.stream.Collectors;
 public class DiscordLinkService {
 
     private static final String KEY_PREFIX = "discord-link-codes:";
+    private static final String ACTIVE_CODE_KEY_PREFIX = "discord-link-active-codes:";
     private static final String UNAMBIGUOUS_CHARACTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
     private static final int CODE_LENGTH = 8;
@@ -46,9 +47,11 @@ public class DiscordLinkService {
 
         ProfileService.requireDiscordId(discordId);
 
+        final String normalizedCode = code.toUpperCase(Locale.ROOT);
         return this.redis
                 .opsForValue()
-                .getAndDelete(KEY_PREFIX + code.toUpperCase(Locale.ROOT))
+                .getAndDelete(KEY_PREFIX + normalizedCode)
+                .filterWhen(profileId -> this.isActiveCode(profileId, normalizedCode))
                 .switchIfEmpty(Mono.error(() -> new APIException(APIException.ErrorCode.DISCORD_LINK_CODE_NOT_FOUND)))
                 .flatMap(profileId -> this.profileService.linkDiscord(UUID.fromString(profileId), discordId));
     }
@@ -63,7 +66,15 @@ public class DiscordLinkService {
                             .filter(Boolean::booleanValue)
                             .map(_ -> linkCode);
                 })
-                .repeatWhenEmpty(MAX_COLLISION_RETRIES, attempts -> attempts);
+                .repeatWhenEmpty(MAX_COLLISION_RETRIES, attempts -> attempts)
+                .flatMap(linkCode -> this.redis
+                        .opsForValue()
+                        .set(ACTIVE_CODE_KEY_PREFIX + profileId, linkCode.code(), CODE_DURATION)
+                        .thenReturn(linkCode));
+    }
+
+    private Mono<Boolean> isActiveCode(final String profileId, final String code) {
+        return this.redis.opsForValue().get(ACTIVE_CODE_KEY_PREFIX + profileId).map(code::equals);
     }
 
     private String generateCode() {
