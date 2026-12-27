@@ -21,6 +21,7 @@ public class ProfileService {
 
     private static final String CACHE_NAME = "profiles";
     private static final Pattern NAME_PATTERN = Pattern.compile("[A-Za-z0-9_]{3,16}");
+    private static final Pattern DISCORD_ID_PATTERN = Pattern.compile("[0-9]{17,20}");
 
     private final ProfileRepository profileRepository;
     private final CacheManager cacheManager;
@@ -48,15 +49,17 @@ public class ProfileService {
 
     public Mono<Profile> saveProfile(final Profile profile) {
         validateName(profile.getName());
+        validateDiscordId(profile.getDiscordId());
         return this.profileRepository
                 .findById(profile.getId())
                 .map(Profile::getName)
                 .defaultIfEmpty(profile.getName())
                 .flatMap(previousName -> this.profileRepository
                         .save(profile)
-                        .onErrorMap(
+                        .onErrorResume(
                                 DuplicateKeyException.class,
-                                _ -> new APIException(APIException.ErrorCode.PROFILE_NAME_ALREADY_USED))
+                                _ -> this.findSaveConflict(profile)
+                                        .flatMap(code -> Mono.error(new APIException(code))))
                         .flatMap(saved -> this.publishChange(saved, previousName)));
     }
 
@@ -78,6 +81,30 @@ public class ProfileService {
         return this.profileRepository.findByNameEqualsIgnoreCase(name);
     }
 
+    public Mono<Profile> findProfileByDiscordId(final String discordId) {
+        return this.profileRepository.findByDiscordId(discordId);
+    }
+
+    public Mono<Profile> linkDiscord(final UUID id, final String discordId) {
+        requireDiscordId(discordId);
+        return this.profileRepository
+                .findAndSetDiscordIdById(id, discordId)
+                .onErrorMap(
+                        DuplicateKeyException.class,
+                        _ -> new APIException(APIException.ErrorCode.DISCORD_ID_ALREADY_USED))
+                .then(this.profileRepository.findById(id))
+                .switchIfEmpty(Mono.error(() -> new APIException(APIException.ErrorCode.PROFILE_NOT_FOUND)))
+                .flatMap(profile -> this.publishChange(profile, profile.getName()));
+    }
+
+    private Mono<APIException.ErrorCode> findSaveConflict(final Profile profile) {
+        return Mono.justOrEmpty(profile.getDiscordId())
+                .flatMap(this.profileRepository::findByDiscordId)
+                .filter(owner -> !owner.getId().equals(profile.getId()))
+                .map(_ -> APIException.ErrorCode.DISCORD_ID_ALREADY_USED)
+                .defaultIfEmpty(APIException.ErrorCode.PROFILE_NAME_ALREADY_USED);
+    }
+
     private Mono<Profile> publishChange(final Profile profile, final String previousName) {
         final Cache cache = Objects.requireNonNull(this.cacheManager.getCache(CACHE_NAME));
         cache.evictIfPresent(profile.getId());
@@ -91,6 +118,18 @@ public class ProfileService {
     private static void validateName(final String name) {
         if (name == null || !NAME_PATTERN.matcher(name).matches()) {
             throw new APIException(APIException.ErrorCode.INVALID_PROFILE_NAME);
+        }
+    }
+
+    private static void validateDiscordId(final String discordId) {
+        if (discordId != null) {
+            requireDiscordId(discordId);
+        }
+    }
+
+    public static void requireDiscordId(final String discordId) {
+        if (discordId == null || !DISCORD_ID_PATTERN.matcher(discordId).matches()) {
+            throw new APIException(APIException.ErrorCode.INVALID_DISCORD_ID);
         }
     }
 }

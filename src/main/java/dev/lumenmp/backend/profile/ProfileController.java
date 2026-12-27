@@ -40,4 +40,10 @@ public final class ProfileController {
     public Mono<Profile> findProfile(final @PathVariable String name) {
         return this.profileService.findProfileByName(name);
     }
+
+    @Operation(summary = "Renvoie le profil d'un joueur via son identifiant Discord")
+    @GetMapping("/discord/{discordId}")
+    public Mono<Profile> findProfileByDiscordId(final @PathVariable String discordId) {
+        return this.profileService.findProfileByDiscordId(discordId);
+    }
 }

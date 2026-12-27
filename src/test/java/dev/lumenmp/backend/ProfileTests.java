@@ -102,6 +102,45 @@ class ProfileTests extends ApiTests {
         assertNotNull(this.profileService.findProfileByName(name).block());
     }
 
+    @Test
+    void findsProfilesByDiscordId() throws Exception {
+        this.key = this.key(Scope.PROFILES_READ, Scope.PROFILES_WRITE);
+        final UUID id = UUID.randomUUID();
+        this.profileService.createProfile(id, name(id)).block();
+        final String path = "/api/profiles/discord/80351110224678912";
+        assertEquals("", this.ok(this.send("GET", path, null)));
+
+        this.ok(this.send("PUT", "/api/profiles", saveJson(id, "\"" + name(id) + "\"", "80351110224678912")));
+        final String found = this.ok(this.send("GET", path, null));
+        assertTrue(found.contains(id.toString()), found);
+        assertTrue(found.contains("\"discordId\":\"80351110224678912\""), found);
+
+        this.ok(this.send("PUT", "/api/profiles", saveJson(id, "\"" + name(id) + "\"")));
+        assertEquals("", this.ok(this.send("GET", path, null)));
+    }
+
+    @Test
+    void rejectsInvalidDiscordIds() throws Exception {
+        final UUID id = UUID.randomUUID();
+        for (final String discordId : new String[] {"", "123", "8035111022467891a", "803511102246789120000"}) {
+            this.fails(400, "INVALID_DISCORD_ID",
+                    this.send("PUT", "/api/profiles", saveJson(id, "\"" + name(id) + "\"", discordId)));
+        }
+    }
+
+    @Test
+    void distinguishesDiscordIdAndNameConflicts() throws Exception {
+        final UUID first = UUID.randomUUID();
+        final UUID second = UUID.randomUUID();
+        this.ok(this.send("PUT", "/api/profiles", saveJson(first, "\"" + name(first) + "\"", "80351110224678913")));
+        this.ok(this.send("PUT", "/api/profiles", saveJson(second, "\"" + name(second) + "\"", "80351110224678914")));
+
+        this.fails(409, "DISCORD_ID_ALREADY_USED",
+                this.send("PUT", "/api/profiles", saveJson(second, "\"" + name(second) + "\"", "80351110224678913")));
+        this.fails(409, "PROFILE_NAME_ALREADY_USED",
+                this.send("PUT", "/api/profiles", saveJson(second, "\"" + name(first) + "\"", "80351110224678914")));
+    }
+
     private static String name(final UUID id) {
         return "c" + id.toString().substring(0, 8);
     }
@@ -113,5 +152,9 @@ class ProfileTests extends ApiTests {
     private static String saveJson(final UUID id, final String name) {
         return "{\"id\":\"%s\",\"name\":%s,\"hostingTickets\":0,\"coins\":0,\"createdAt\":\"2026-01-01T00:00:00Z\"}"
                 .formatted(id, name);
+    }
+
+    private static String saveJson(final UUID id, final String name, final String discordId) {
+        return saveJson(id, name).replace("}", ",\"discordId\":\"" + discordId + "\"}");
     }
 }

@@ -27,6 +27,10 @@ public class Profile {
     @Indexed(unique = true, collation = "{ 'locale': 'en', 'strength': 2 }")
     private String name;
 
+    @Schema(description = "Identifiant Discord du joueur, absent si aucun compte n'est lié", example = "80351110224678912")
+    @Indexed(unique = true, sparse = true)
+    private String discordId;
+
     @Schema(description = "Nombre de tickets d'host", example = "12", requiredMode = Schema.RequiredMode.REQUIRED)
     private int hostingTickets = 0;
 
