@@ -49,6 +49,13 @@ public class ApiKeyService {
         return this.apiKeyRepository.findById(hash(key)).filter(apiKey -> !apiKey.revoked());
     }
 
+    public Mono<ApiKey> grantScopes(final String id, final Set<Scope> scopes) {
+        return this.apiKeyRepository
+                .findById(id)
+                .map(apiKey -> apiKey.grant(scopes))
+                .flatMap(this.apiKeyRepository::save);
+    }
+
     public Mono<ApiKey> revokeKey(final String id) {
         return this.apiKeyRepository.findById(id).map(ApiKey::revoke).flatMap(this.apiKeyRepository::save);
     }

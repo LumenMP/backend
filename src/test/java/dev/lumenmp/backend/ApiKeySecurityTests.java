@@ -66,6 +66,21 @@ class ApiKeySecurityTests extends ApiTests {
     }
 
     @Test
+    void grantsScopesToAnExistingKey() throws Exception {
+        final var created =
+                this.apiKeyService.createKey("test", Set.of(Scope.PROFILES_WRITE)).block();
+        final String path = "/api/profiles/" + UUID.randomUUID();
+        assertEquals(403, this.send("GET", path, created.key(), null).statusCode());
+
+        this.apiKeyService.grantScopes(created.id(), Set.of(Scope.PROFILES_READ)).block();
+
+        assertEquals(200, this.send("GET", path, created.key(), null).statusCode());
+        assertEquals(
+                Set.of(Scope.PROFILES_READ, Scope.PROFILES_WRITE),
+                this.apiKeyRepository.findById(created.id()).block().scopes());
+    }
+
+    @Test
     void storesOnlyTheHash() {
         final var created =
                 this.apiKeyService.createKey("test", Set.of(Scope.PROFILES_READ)).block();
