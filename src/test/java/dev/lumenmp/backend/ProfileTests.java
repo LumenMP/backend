@@ -117,6 +117,22 @@ class ProfileTests extends ApiTests {
     }
 
     @Test
+    void exposesTheCurrentNameOfProfilesWithoutHistory() throws Exception {
+        this.key = this.key(Scope.PROFILES_READ);
+        final UUID id = UUID.randomUUID();
+        final Profile legacy = new Profile(id, name(id));
+        legacy.setCreatedAt(Instant.parse("2026-01-01T00:00:00Z"));
+        legacy.setNameHistory(null);
+        this.profileRepository.save(legacy).block();
+
+        final String found = this.ok(this.send("GET", "/api/profiles/" + id, null));
+        assertTrue(
+                found.contains("\"nameHistory\":[{\"name\":\"" + name(id)
+                        + "\",\"firstLogin\":\"2026-01-01T00:00:00Z\"}]"),
+                found);
+    }
+
+    @Test
     void exposesNameHistory() throws Exception {
         this.key = this.key(Scope.PROFILES_READ);
         final UUID id = UUID.randomUUID();

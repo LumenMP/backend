@@ -69,11 +69,14 @@ public class Profile {
         this.nameHistory = List.of(new NameEntry(name, this.createdAt));
     }
 
+    public List<NameEntry> getNameHistory() {
+        return this.nameHistory == null || this.nameHistory.isEmpty()
+                ? List.of(new NameEntry(this.name, this.createdAt))
+                : this.nameHistory;
+    }
+
     public List<NameEntry> nameHistoryIncluding(final String newName) {
-        final List<NameEntry> history = new ArrayList<>(this.nameHistory);
-        if (history.isEmpty()) {
-            history.add(new NameEntry(this.name, this.createdAt));
-        }
+        final List<NameEntry> history = new ArrayList<>(this.getNameHistory());
         if (history.stream().noneMatch(entry -> entry.name().equals(newName))) {
             history.add(new NameEntry(newName, Instant.now()));
         }
