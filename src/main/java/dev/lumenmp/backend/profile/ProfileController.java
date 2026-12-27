@@ -1,5 +1,6 @@
 package dev.lumenmp.backend.profile;
 
+import dev.lumenmp.backend.profile.request.LocaleUpdateRequest;
 import dev.lumenmp.backend.profile.request.ProfileCreationRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -27,6 +28,12 @@ public final class ProfileController {
     @PutMapping
     public Mono<Profile> saveProfile(final @RequestBody Profile profile) {
         return this.profileService.saveProfile(profile);
+    }
+
+    @Operation(summary = "Change la langue d'un joueur")
+    @PutMapping("/{id}/locale")
+    public Mono<Profile> updateLocale(final @PathVariable UUID id, final @RequestBody LocaleUpdateRequest request) {
+        return this.profileService.updateLocale(id, request.locale());
     }
 
     @Operation(summary = "Enregistre une connexion du joueur et met à jour sa date de dernière connexion")

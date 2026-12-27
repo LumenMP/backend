@@ -3,6 +3,7 @@ package dev.lumenmp.backend.profile;
 import dev.lumenmp.backend.event.EventPublisher;
 import dev.lumenmp.backend.event.EventType;
 import dev.lumenmp.backend.exception.APIException;
+import dev.lumenmp.backend.language.LanguageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
@@ -25,6 +26,7 @@ public class ProfileService {
     private static final Pattern DISCORD_ID_PATTERN = Pattern.compile("[0-9]{17,20}");
 
     private final ProfileRepository profileRepository;
+    private final LanguageService languageService;
     private final CacheManager cacheManager;
     private final EventPublisher eventPublisher;
 
@@ -122,6 +124,15 @@ public class ProfileService {
     public Mono<Profile> unlinkDiscord(final UUID id) {
         return this.profileRepository
                 .findAndUnsetDiscordIdById(id)
+                .then(this.profileRepository.findById(id))
+                .switchIfEmpty(Mono.error(() -> new APIException(APIException.ErrorCode.PROFILE_NOT_FOUND)))
+                .flatMap(profile -> this.publishChange(profile, profile.getName()));
+    }
+
+    public Mono<Profile> updateLocale(final UUID id, final String locale) {
+        return this.languageService
+                .requireLanguage(locale)
+                .flatMap(language -> this.profileRepository.findAndSetLocaleById(id, language.getId()))
                 .then(this.profileRepository.findById(id))
                 .switchIfEmpty(Mono.error(() -> new APIException(APIException.ErrorCode.PROFILE_NOT_FOUND)))
                 .flatMap(profile -> this.publishChange(profile, profile.getName()));

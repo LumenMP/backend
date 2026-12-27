@@ -200,6 +200,44 @@ class ProfileTests extends ApiTests {
     }
 
     @Test
+    void updatesOnlyTheLocale() throws Exception {
+        this.key = this.key(Scope.PROFILES_READ, Scope.PROFILES_WRITE);
+        final UUID id = UUID.randomUUID();
+        this.profileService.createProfile(id, name(id)).block();
+        final Profile expected = this.profileService.findProfileById(id).block();
+        expected.setCoins(42);
+        this.profileService.saveProfile(expected).block();
+        this.profileService.findProfileById(id).block();
+
+        final String updated = this.ok(this.send("PUT", "/api/profiles/" + id + "/locale", "{\"locale\":\"en\"}"));
+        assertTrue(updated.contains("\"locale\":\"en\""), updated);
+
+        expected.setLocale(Locale.ENGLISH);
+        assertEquals(expected, this.profileRepository.findById(id).block());
+        for (int i = 0; i < 2; i++) {
+            final String found = this.ok(this.send("GET", "/api/profiles/" + id, null));
+            assertTrue(found.contains("\"locale\":\"en\""), found);
+        }
+    }
+
+    @Test
+    void rejectsInvalidLocaleUpdates() throws Exception {
+        final UUID id = UUID.randomUUID();
+        this.profileService.createProfile(id, name(id)).block();
+        final String path = "/api/profiles/" + id + "/locale";
+
+        for (final String body : new String[] {"{\"locale\":\"xx\"}", "{\"locale\":null}", "{}"}) {
+            this.fails(400, "UNKNOWN_LANGUAGE", this.send("PUT", path, body));
+        }
+        assertEquals(Locale.FRENCH, this.profileRepository.findById(id).block().getLocale());
+
+        final String body = "{\"locale\":\"en\"}";
+        this.fails(404, "PROFILE_NOT_FOUND",
+                this.send("PUT", "/api/profiles/" + UUID.randomUUID() + "/locale", body));
+        assertEquals(403, this.send("PUT", path, this.key(Scope.PROFILES_READ), body).statusCode());
+    }
+
+    @Test
     void savedProfileIsReadBackByIdAndName() {
         final UUID id = UUID.randomUUID();
         final String name = name(id);
