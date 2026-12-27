@@ -51,6 +51,12 @@ public class Profile {
     private Instant createdAt = Instant.now();
 
     @Schema(
+            description = "Date de dernière connexion, absente si le joueur ne s'est jamais connecté. "
+                    + "Géré par le serveur, ignoré lors d'une sauvegarde",
+            accessMode = Schema.AccessMode.READ_ONLY)
+    private Instant lastLogin;
+
+    @Schema(
             description =
                     "Pseudos utilisés par le joueur, du plus ancien au plus récent selon leur première connexion. "
                             + "Géré par le serveur, ignoré lors d'une sauvegarde",

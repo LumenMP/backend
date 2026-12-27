@@ -29,6 +29,12 @@ public final class ProfileController {
         return this.profileService.saveProfile(profile);
     }
 
+    @Operation(summary = "Enregistre une connexion du joueur et met à jour sa date de dernière connexion")
+    @PostMapping("/{id}/logins")
+    public Mono<Profile> recordLogin(final @PathVariable UUID id) {
+        return this.profileService.recordLogin(id);
+    }
+
     @Operation(summary = "Renvoie le profil d'un joueur via son identifiant unique")
     @GetMapping("/{id}")
     public Mono<Profile> findProfile(final @PathVariable UUID id) {

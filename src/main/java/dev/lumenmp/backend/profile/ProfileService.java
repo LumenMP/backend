@@ -11,6 +11,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
+import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -73,6 +74,7 @@ public class ProfileService {
                 .defaultIfEmpty(new Profile(profile.getId(), profile.getName()))
                 .flatMap(previous -> {
                     profile.setNameHistory(previous.nameHistoryIncluding(profile.getName()));
+                    profile.setLastLogin(previous.getLastLogin());
                     return this.profileRepository
                             .save(profile)
                             .onErrorResume(
@@ -112,6 +114,14 @@ public class ProfileService {
                 .onErrorMap(
                         DuplicateKeyException.class,
                         _ -> new APIException(APIException.ErrorCode.DISCORD_ID_ALREADY_USED))
+                .then(this.profileRepository.findById(id))
+                .switchIfEmpty(Mono.error(() -> new APIException(APIException.ErrorCode.PROFILE_NOT_FOUND)))
+                .flatMap(profile -> this.publishChange(profile, profile.getName()));
+    }
+
+    public Mono<Profile> recordLogin(final UUID id) {
+        return this.profileRepository
+                .findAndSetLastLoginById(id, Instant.now())
                 .then(this.profileRepository.findById(id))
                 .switchIfEmpty(Mono.error(() -> new APIException(APIException.ErrorCode.PROFILE_NOT_FOUND)))
                 .flatMap(profile -> this.publishChange(profile, profile.getName()));

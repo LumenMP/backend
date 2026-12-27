@@ -10,11 +10,13 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -124,6 +126,45 @@ class ProfileTests extends ApiTests {
             final String found = this.ok(this.send("GET", "/api/profiles/" + id, null));
             assertTrue(found.contains("\"nameHistory\":[{\"name\":\"" + name(id) + "\",\"firstLogin\":\""), found);
         }
+    }
+
+    @Test
+    void recordsTheLastLogin() throws Exception {
+        final UUID id = UUID.randomUUID();
+        this.profileService.createProfile(id, name(id)).block();
+        assertNull(this.profileService.findProfileById(id).block().getLastLogin());
+
+        final Instant before = Instant.now().truncatedTo(ChronoUnit.MILLIS);
+        this.ok(this.send("POST", "/api/profiles/" + id + "/logins", null));
+        final Instant first = this.profileService.findProfileById(id).block().getLastLogin();
+        assertFalse(first.isBefore(before));
+        assertFalse(first.isAfter(Instant.now()));
+
+        Thread.sleep(5);
+        this.ok(this.send("POST", "/api/profiles/" + id + "/logins", null));
+        assertTrue(this.profileService.findProfileById(id).block().getLastLogin().isAfter(first));
+    }
+
+    @Test
+    void ignoresLastLoginSentByClients() throws Exception {
+        final UUID id = UUID.randomUUID();
+        this.profileService.createProfile(id, name(id)).block();
+        this.ok(this.send("POST", "/api/profiles/" + id + "/logins", null));
+        final Instant lastLogin = this.profileService.findProfileById(id).block().getLastLogin();
+
+        final String json = saveJson(id, "\"" + name(id) + "\"");
+        this.ok(this.send("PUT", "/api/profiles", json));
+        assertEquals(lastLogin, this.profileService.findProfileById(id).block().getLastLogin());
+
+        this.ok(this.send("PUT", "/api/profiles", json.replace("}", ",\"lastLogin\":\"2020-01-01T00:00:00Z\"}")));
+        assertEquals(lastLogin, this.profileService.findProfileById(id).block().getLastLogin());
+    }
+
+    @Test
+    void rejectsLoginsWithoutProfileOrWriteScope() throws Exception {
+        final String path = "/api/profiles/" + UUID.randomUUID() + "/logins";
+        this.fails(404, "PROFILE_NOT_FOUND", this.send("POST", path, null));
+        assertEquals(403, this.send("POST", path, this.key(Scope.PROFILES_READ), null).statusCode());
     }
 
     @Test
