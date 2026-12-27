@@ -23,6 +23,15 @@ public class ApiKeyService {
 
     private final ApiKeyRepository apiKeyRepository;
 
+    private static String hash(final String key) {
+        try {
+            final MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            return HexFormat.of().formatHex(digest.digest(key.getBytes(StandardCharsets.UTF_8)));
+        } catch (final NoSuchAlgorithmException exception) {
+            throw new IllegalStateException(exception);
+        }
+    }
+
     public Mono<CreatedApiKey> createKey(final String service, final Set<Scope> scopes) {
         if (service.isBlank() || scopes.isEmpty()) {
             return Mono.error(new IllegalArgumentException("A service name and at least one scope are required"));
@@ -42,15 +51,6 @@ public class ApiKeyService {
 
     public Mono<ApiKey> revokeKey(final String id) {
         return this.apiKeyRepository.findById(id).map(ApiKey::revoke).flatMap(this.apiKeyRepository::save);
-    }
-
-    private static String hash(final String key) {
-        try {
-            final MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            return HexFormat.of().formatHex(digest.digest(key.getBytes(StandardCharsets.UTF_8)));
-        } catch (final NoSuchAlgorithmException exception) {
-            throw new IllegalStateException(exception);
-        }
     }
 
     public record CreatedApiKey(String id, String key) {}

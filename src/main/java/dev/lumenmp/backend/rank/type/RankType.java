@@ -14,14 +14,23 @@ import org.springframework.data.mongodb.core.mapping.Document;
 @NoArgsConstructor
 public class RankType {
 
-    @Schema(description = "Identifiant, de 1 à 32 caractères parmi a-z, 0-9, _ et -", example = "admin", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(
+            description = "Identifiant, de 1 à 32 caractères parmi a-z, 0-9, _ et -",
+            example = "admin",
+            requiredMode = Schema.RequiredMode.REQUIRED)
     @Id
     private String id;
 
-    @Schema(description = "Poids, le plus élevé détermine le grade principal", example = "1000", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(
+            description = "Poids, le plus élevé détermine le grade principal",
+            example = "1000",
+            requiredMode = Schema.RequiredMode.REQUIRED)
     private int weight;
 
-    @Schema(description = "Donne des tickets d'host illimités", example = "true", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(
+            description = "Donne des tickets d'host illimités",
+            example = "true",
+            requiredMode = Schema.RequiredMode.REQUIRED)
     private boolean unlimitedHostingTickets;
 
     @Schema(description = "Grade visible", example = "true", requiredMode = Schema.RequiredMode.REQUIRED)

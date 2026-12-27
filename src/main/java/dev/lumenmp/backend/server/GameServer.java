@@ -7,7 +7,10 @@ public record GameServer(
         @Schema(description = "Nom du serveur", example = "lobby-1", requiredMode = Schema.RequiredMode.REQUIRED)
         String name,
 
-        @Schema(description = "Type de serveur, de 1 à 32 caractères parmi a-z, 0-9, _ et -", example = "lobby", requiredMode = Schema.RequiredMode.REQUIRED)
+        @Schema(
+                description = "Type de serveur, de 1 à 32 caractères parmi a-z, 0-9, _ et -",
+                example = "lobby",
+                requiredMode = Schema.RequiredMode.REQUIRED)
         String type,
 
         @Schema(description = "Adresse du serveur", example = "127.0.0.1", requiredMode = Schema.RequiredMode.REQUIRED)

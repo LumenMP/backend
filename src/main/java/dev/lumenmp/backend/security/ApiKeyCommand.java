@@ -29,6 +29,14 @@ public class ApiKeyCommand implements ApplicationRunner {
         return args.containsOption(CREATE_OPTION) || args.containsOption(REVOKE_OPTION);
     }
 
+    private static String option(final ApplicationArguments args, final String name) {
+        final List<String> values = args.getOptionValues(name);
+        if (values == null || values.size() != 1 || values.getFirst().isBlank()) {
+            throw new IllegalArgumentException("Expected exactly one value: --" + name + "=<value>");
+        }
+        return values.getFirst();
+    }
+
     @Override
     public void run(final ApplicationArguments args) {
         if (args.containsOption(CREATE_OPTION)) {
@@ -46,8 +54,8 @@ public class ApiKeyCommand implements ApplicationRunner {
         final Set<Scope> scopes =
                 Arrays.stream(scopeList.split(",")).map(Scope::fromValue).collect(Collectors.toSet());
         final var created = this.apiKeyService.createKey(service, scopes).block(TIMEOUT);
-        System.out.printf("API key for %s (shown only once): %s%nId, for revocation: %s%n",
-                service, created.key(), created.id());
+        System.out.printf(
+                "API key for %s (shown only once): %s%nId, for revocation: %s%n", service, created.key(), created.id());
     }
 
     private void revoke(final String id) {
@@ -56,13 +64,5 @@ public class ApiKeyCommand implements ApplicationRunner {
             throw new IllegalArgumentException("No API key with id " + id);
         }
         System.out.printf("Revoked API key %s of %s%n", id, revoked.service());
-    }
-
-    private static String option(final ApplicationArguments args, final String name) {
-        final List<String> values = args.getOptionValues(name);
-        if (values == null || values.size() != 1 || values.getFirst().isBlank()) {
-            throw new IllegalArgumentException("Expected exactly one value: --" + name + "=<value>");
-        }
-        return values.getFirst();
     }
 }

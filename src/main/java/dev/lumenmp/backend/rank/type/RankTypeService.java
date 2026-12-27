@@ -25,6 +25,12 @@ public class RankTypeService {
     private final RankRepository rankRepository;
     private final EventPublisher eventPublisher;
 
+    private static void validate(final RankType rankType) {
+        if (rankType.getId() == null || !ID_PATTERN.matcher(rankType.getId()).matches()) {
+            throw new APIException(APIException.ErrorCode.INVALID_RANK_TYPE_ID);
+        }
+    }
+
     public Mono<RankType> createRankType(final RankType rankType) {
         validate(rankType);
         return this.rankTypeRepository
@@ -67,11 +73,5 @@ public class RankTypeService {
         return this.rankTypeRepository
                 .findById(id)
                 .switchIfEmpty(Mono.error(() -> new APIException(APIException.ErrorCode.RANK_TYPE_NOT_FOUND)));
-    }
-
-    private static void validate(final RankType rankType) {
-        if (rankType.getId() == null || !ID_PATTERN.matcher(rankType.getId()).matches()) {
-            throw new APIException(APIException.ErrorCode.INVALID_RANK_TYPE_ID);
-        }
     }
 }

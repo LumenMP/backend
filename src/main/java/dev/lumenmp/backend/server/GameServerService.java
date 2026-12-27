@@ -29,6 +29,24 @@ public class GameServerService {
     private final GameServerRepository gameServerRepository;
     private final EventPublisher eventPublisher;
 
+    private static void validate(final GameServer server) {
+        if (!ID_PATTERN.matcher(server.name()).matches()) {
+            throw new APIException(APIException.ErrorCode.INVALID_SERVER_NAME);
+        }
+
+        if (server.type() == null || !ID_PATTERN.matcher(server.type()).matches()) {
+            throw new APIException(APIException.ErrorCode.INVALID_SERVER_TYPE);
+        }
+
+        if (server.host() == null || !HOST_PATTERN.matcher(server.host()).matches()) {
+            throw new APIException(APIException.ErrorCode.INVALID_SERVER_HOST);
+        }
+
+        if (server.port() < 1 || server.port() > MAX_PORT) {
+            throw new APIException(APIException.ErrorCode.INVALID_SERVER_PORT);
+        }
+    }
+
     public Mono<GameServer> heartbeat(final GameServer server, final Set<UUID> players) {
         validate(server);
         return this.gameServerRepository
@@ -37,16 +55,18 @@ public class GameServerService {
                 .defaultIfEmpty(false)
                 .flatMap(known -> this.gameServerRepository
                         .save(server, TTL)
-                        .flatMap(saved -> this.updatePlayers(saved.name(), players).thenReturn(saved))
-                        .flatMap(saved -> known ? Mono.just(saved) : this.publishChange(saved.name()).thenReturn(saved)));
+                        .flatMap(saved ->
+                                this.updatePlayers(saved.name(), players).thenReturn(saved))
+                        .flatMap(saved -> known
+                                ? Mono.just(saved)
+                                : this.publishChange(saved.name()).thenReturn(saved)));
     }
 
     public Mono<Void> removeServer(final String name) {
         return this.gameServerRepository
                 .deleteByName(name)
-                .flatMap(removed -> removed
-                        ? this.publishChange(name).then(this.publishPlayersChange(name))
-                        : Mono.empty());
+                .flatMap(removed ->
+                        removed ? this.publishChange(name).then(this.publishPlayersChange(name)) : Mono.empty());
     }
 
     public Flux<GameServer> findServers() {
@@ -84,23 +104,5 @@ public class GameServerService {
 
     private Mono<Void> publishChange(final String name) {
         return this.eventPublisher.publish(EventType.SERVERS_CHANGED, name);
-    }
-
-    private static void validate(final GameServer server) {
-        if (!ID_PATTERN.matcher(server.name()).matches()) {
-            throw new APIException(APIException.ErrorCode.INVALID_SERVER_NAME);
-        }
-
-        if (server.type() == null || !ID_PATTERN.matcher(server.type()).matches()) {
-            throw new APIException(APIException.ErrorCode.INVALID_SERVER_TYPE);
-        }
-
-        if (server.host() == null || !HOST_PATTERN.matcher(server.host()).matches()) {
-            throw new APIException(APIException.ErrorCode.INVALID_SERVER_HOST);
-        }
-
-        if (server.port() < 1 || server.port() > MAX_PORT) {
-            throw new APIException(APIException.ErrorCode.INVALID_SERVER_PORT);
-        }
     }
 }

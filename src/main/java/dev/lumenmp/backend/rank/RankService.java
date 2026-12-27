@@ -89,6 +89,7 @@ public class RankService {
     }
 
     private Mono<Void> publishChange(final Rank rank) {
-        return this.eventPublisher.publish(EventType.RANKS_CHANGED, rank.getOwner().toString());
+        return this.eventPublisher.publish(
+                EventType.RANKS_CHANGED, rank.getOwner().toString());
     }
 }

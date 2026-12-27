@@ -49,7 +49,9 @@ public final class RankController {
         return this.rankService.findActiveRanksByOwner(owner);
     }
 
-    @Operation(summary = "Renvoie le type de grade actif au poids le plus élevé d'un joueur, ou le type par défaut s'il n'en a aucun")
+    @Operation(
+            summary = "Renvoie le type de grade actif au poids le plus élevé d'un joueur, ou le type par défaut s'il"
+                    + " n'en a aucun")
     @GetMapping("/owner/{owner}/primary")
     public Mono<RankType> findPrimaryRankType(final @PathVariable UUID owner) {
         return this.rankService.findPrimaryRankTypeByOwner(owner);
