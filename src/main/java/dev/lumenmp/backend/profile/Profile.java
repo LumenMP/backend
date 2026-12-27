@@ -9,6 +9,8 @@ import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -48,8 +50,27 @@ public class Profile {
     @Schema(description = "Date de création du profil", requiredMode = Schema.RequiredMode.REQUIRED)
     private Instant createdAt = Instant.now();
 
+    @Schema(
+            description =
+                    "Pseudos utilisés par le joueur, du plus ancien au plus récent selon leur première connexion. "
+                            + "Géré par le serveur, ignoré lors d'une sauvegarde",
+            accessMode = Schema.AccessMode.READ_ONLY)
+    private List<NameEntry> nameHistory = List.of();
+
     public Profile(final UUID id, final String name) {
         this.id = id;
         this.name = name;
+        this.nameHistory = List.of(new NameEntry(name, this.createdAt));
+    }
+
+    public List<NameEntry> nameHistoryIncluding(final String newName) {
+        final List<NameEntry> history = new ArrayList<>(this.nameHistory);
+        if (history.isEmpty()) {
+            history.add(new NameEntry(this.name, this.createdAt));
+        }
+        if (history.stream().noneMatch(entry -> entry.name().equals(newName))) {
+            history.add(new NameEntry(newName, Instant.now()));
+        }
+        return history;
     }
 }

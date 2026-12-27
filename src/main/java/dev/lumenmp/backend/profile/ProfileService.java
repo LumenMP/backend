@@ -70,14 +70,17 @@ public class ProfileService {
         validateDiscordId(profile.getDiscordId());
         return this.profileRepository
                 .findById(profile.getId())
-                .map(Profile::getName)
-                .defaultIfEmpty(profile.getName())
-                .flatMap(previousName -> this.profileRepository
-                        .save(profile)
-                        .onErrorResume(
-                                DuplicateKeyException.class,
-                                _ -> this.findSaveConflict(profile).flatMap(code -> Mono.error(new APIException(code))))
-                        .flatMap(saved -> this.publishChange(saved, previousName)));
+                .defaultIfEmpty(new Profile(profile.getId(), profile.getName()))
+                .flatMap(previous -> {
+                    profile.setNameHistory(previous.nameHistoryIncluding(profile.getName()));
+                    return this.profileRepository
+                            .save(profile)
+                            .onErrorResume(
+                                    DuplicateKeyException.class,
+                                    _ -> this.findSaveConflict(profile)
+                                            .flatMap(code -> Mono.error(new APIException(code))))
+                            .flatMap(saved -> this.publishChange(saved, previous.getName()));
+                });
     }
 
     public Mono<Boolean> hasProfile(final UUID id) {

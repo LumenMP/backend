@@ -1,12 +1,16 @@
 package dev.lumenmp.backend;
 
+import dev.lumenmp.backend.profile.NameEntry;
 import dev.lumenmp.backend.profile.Profile;
+import dev.lumenmp.backend.profile.ProfileRepository;
 import dev.lumenmp.backend.profile.ProfileService;
 import dev.lumenmp.backend.security.Scope;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -19,6 +23,9 @@ class ProfileTests extends ApiTests {
 
     @Autowired
     private ProfileService profileService;
+
+    @Autowired
+    private ProfileRepository profileRepository;
 
     @BeforeEach
     void setUp() {
@@ -56,6 +63,67 @@ class ProfileTests extends ApiTests {
         this.ok(this.send("PUT", "/api/profiles", saveJson(id, "\"r" + name(id) + "\"")));
         assertNull(this.profileService.findProfileByName(name(id)).block());
         assertNotNull(this.profileService.findProfileByName("r" + name(id)).block());
+    }
+
+    @Test
+    void recordsEachNameOnceWithItsFirstUse() throws Exception {
+        final UUID id = UUID.randomUUID();
+        final String first = name(id);
+        final String second = "r" + first;
+        this.profileService.createProfile(id, first).block();
+        final List<NameEntry> initial = this.nameHistory(id);
+        assertEquals(List.of(first), names(initial));
+
+        this.ok(this.send("PUT", "/api/profiles", saveJson(id, "\"" + second + "\"")));
+        final List<NameEntry> renamed = this.nameHistory(id);
+        assertEquals(List.of(first, second), names(renamed));
+        assertEquals(initial.getFirst(), renamed.getFirst());
+
+        this.ok(this.send("PUT", "/api/profiles", saveJson(id, "\"" + first + "\"")));
+        assertEquals(renamed, this.nameHistory(id));
+    }
+
+    @Test
+    void ignoresNameHistorySentByClients() throws Exception {
+        final UUID id = UUID.randomUUID();
+        this.profileService.createProfile(id, name(id)).block();
+        final List<NameEntry> initial = this.nameHistory(id);
+
+        for (final String history :
+                new String[] {"null", "[]", "[{\"name\":\"Forged\",\"firstLogin\":\"2020-01-01T00:00:00Z\"}]"}) {
+            final String json = saveJson(id, "\"" + name(id) + "\"");
+            this.ok(this.send("PUT", "/api/profiles",
+                    json.substring(0, json.length() - 1) + ",\"nameHistory\":" + history + "}"));
+            assertEquals(initial, this.nameHistory(id));
+        }
+    }
+
+    @Test
+    void keepsThePreviousNameOfProfilesWithoutHistory() throws Exception {
+        final UUID id = UUID.randomUUID();
+        final Instant createdAt = Instant.parse("2026-01-01T00:00:00Z");
+        final Profile legacy = new Profile(id, name(id));
+        legacy.setCreatedAt(createdAt);
+        legacy.setNameHistory(null);
+        this.profileRepository.save(legacy).block();
+
+        this.ok(this.send("PUT", "/api/profiles", saveJson(id, "\"r" + name(id) + "\"")));
+
+        final List<NameEntry> history = this.nameHistory(id);
+        assertEquals(List.of(name(id), "r" + name(id)), names(history));
+        assertEquals(createdAt, history.getFirst().firstLogin());
+    }
+
+    @Test
+    void exposesNameHistory() throws Exception {
+        this.key = this.key(Scope.PROFILES_READ);
+        final UUID id = UUID.randomUUID();
+        this.profileService.createProfile(id, name(id)).block();
+
+        for (int i = 0; i < 2; i++) {
+            final String found = this.ok(this.send("GET", "/api/profiles/" + id, null));
+            assertTrue(found.contains("\"nameHistory\":[{\"name\":\"" + name(id) + "\",\"firstLogin\":\""), found);
+        }
     }
 
     @Test
@@ -139,6 +207,14 @@ class ProfileTests extends ApiTests {
                 this.send("PUT", "/api/profiles", saveJson(second, "\"" + name(second) + "\"", "80351110224678913")));
         this.fails(409, "PROFILE_NAME_ALREADY_USED",
                 this.send("PUT", "/api/profiles", saveJson(second, "\"" + name(first) + "\"", "80351110224678914")));
+    }
+
+    private List<NameEntry> nameHistory(final UUID id) {
+        return this.profileService.findProfileById(id).block().getNameHistory();
+    }
+
+    private static List<String> names(final List<NameEntry> history) {
+        return history.stream().map(NameEntry::name).toList();
     }
 
     private static String name(final UUID id) {
