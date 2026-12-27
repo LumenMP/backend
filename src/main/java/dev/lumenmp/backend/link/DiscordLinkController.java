@@ -29,4 +29,10 @@ public final class DiscordLinkController {
     public Mono<Profile> link(final @RequestBody DiscordLinkRequest request) {
         return this.discordLinkService.link(request.code(), request.discordId());
     }
+
+    @Operation(summary = "Supprime la liaison entre un profil et son compte Discord")
+    @DeleteMapping("/{id}/discord")
+    public Mono<Profile> unlink(final @PathVariable UUID id) {
+        return this.discordLinkService.unlink(id);
+    }
 }

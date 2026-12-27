@@ -56,6 +56,10 @@ public class DiscordLinkService {
                 .flatMap(profileId -> this.profileService.linkDiscord(UUID.fromString(profileId), discordId));
     }
 
+    public Mono<Profile> unlink(final UUID profileId) {
+        return this.profileService.unlinkDiscord(profileId);
+    }
+
     private Mono<DiscordLinkCode> storeNewCode(final UUID profileId) {
         return Mono.defer(() -> {
                     final var linkCode = new DiscordLinkCode(

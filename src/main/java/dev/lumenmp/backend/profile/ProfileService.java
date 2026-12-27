@@ -119,6 +119,14 @@ public class ProfileService {
                 .flatMap(profile -> this.publishChange(profile, profile.getName()));
     }
 
+    public Mono<Profile> unlinkDiscord(final UUID id) {
+        return this.profileRepository
+                .findAndUnsetDiscordIdById(id)
+                .then(this.profileRepository.findById(id))
+                .switchIfEmpty(Mono.error(() -> new APIException(APIException.ErrorCode.PROFILE_NOT_FOUND)))
+                .flatMap(profile -> this.publishChange(profile, profile.getName()));
+    }
+
     public Mono<Profile> recordLogin(final UUID id) {
         return this.profileRepository
                 .findAndSetLastLoginById(id, Instant.now())

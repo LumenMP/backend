@@ -1,6 +1,7 @@
 package dev.lumenmp.backend;
 
 import com.jayway.jsonpath.JsonPath;
+import dev.lumenmp.backend.profile.Profile;
 import dev.lumenmp.backend.profile.ProfileService;
 import dev.lumenmp.backend.security.Scope;
 import org.junit.jupiter.api.BeforeEach;
@@ -103,6 +104,39 @@ class DiscordLinkTests extends ApiTests {
         assertEquals(403, this.send("POST", "/api/profiles/" + id + "/discord-link-codes", null).statusCode());
         assertEquals(403, this.send("PUT", "/api/profiles", "{}").statusCode());
         this.ok(this.link(code, "90351110224678905"));
+    }
+
+    @Test
+    void unlinksProfilesWithoutTouchingOtherFields() throws Exception {
+        final UUID first = this.createProfile();
+        final UUID second = this.createProfile();
+        this.ok(this.link(this.createCode(first), "90351110224678908"));
+        this.ok(this.link(this.createCode(second), "90351110224678909"));
+        final Profile profile = this.profileService.findProfileById(first).block();
+        profile.setCoins(42);
+        this.profileService.saveProfile(profile).block();
+
+        this.ok(this.unlink(first));
+        this.ok(this.unlink(second));
+        this.ok(this.unlink(second));
+
+        assertNull(this.profileService.findProfileById(first).block().getDiscordId());
+        assertNull(this.profileService.findProfileById(second).block().getDiscordId());
+        assertEquals(42, this.profileService.findProfileById(first).block().getCoins());
+        this.ok(this.link(this.createCode(second), "90351110224678908"));
+    }
+
+    @Test
+    void rejectsUnlinkingWithoutProfileOrWriteScope() throws Exception {
+        this.fails(404, "PROFILE_NOT_FOUND", this.unlink(UUID.randomUUID()));
+
+        final UUID id = this.createProfile();
+        this.key = this.key(Scope.PROFILES_READ, Scope.DISCORD_LINKS_WRITE);
+        assertEquals(403, this.unlink(id).statusCode());
+    }
+
+    private HttpResponse<String> unlink(final UUID id) throws Exception {
+        return this.send("DELETE", "/api/profiles/" + id + "/discord", null);
     }
 
     private UUID createProfile() {

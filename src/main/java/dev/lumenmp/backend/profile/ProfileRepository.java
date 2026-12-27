@@ -23,6 +23,9 @@ public interface ProfileRepository extends ReactiveMongoRepository<Profile, UUID
     @Update("{ '$set': { 'discordId': ?1 } }")
     Mono<Long> findAndSetDiscordIdById(UUID id, String discordId);
 
+    @Update("{ '$unset': { 'discordId': '' } }")
+    Mono<Long> findAndUnsetDiscordIdById(UUID id);
+
     @Update("{ '$set': { 'lastLogin': ?1 } }")
     Mono<Long> findAndSetLastLoginById(UUID id, Instant lastLogin);
 }
