@@ -10,6 +10,7 @@ import java.util.Arrays;
 public enum Scope {
     PROFILES_READ("profiles:read"),
     PROFILES_WRITE("profiles:write"),
+    DISCORD_LINKS_WRITE("discord-links:write"),
     RANKS_READ("ranks:read"),
     RANKS_WRITE("ranks:write"),
     RANK_TYPES_WRITE("rank-types:write"),

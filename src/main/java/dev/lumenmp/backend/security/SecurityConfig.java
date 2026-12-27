@@ -29,6 +29,8 @@ public class SecurityConfig {
                         .hasAuthority(Scope.METRICS_READ.getValue())
                         .requestMatchers(HttpMethod.GET, "/api/profiles/**")
                         .hasAuthority(Scope.PROFILES_READ.getValue())
+                        .requestMatchers(HttpMethod.POST, "/api/profiles/discord/link")
+                        .hasAuthority(Scope.DISCORD_LINKS_WRITE.getValue())
                         .requestMatchers("/api/profiles/**")
                         .hasAuthority(Scope.PROFILES_WRITE.getValue())
                         .requestMatchers(HttpMethod.GET, "/api/ranks/**", "/api/rank-types/**")
