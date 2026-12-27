@@ -27,6 +27,24 @@ public class ProfileService {
     private final CacheManager cacheManager;
     private final EventPublisher eventPublisher;
 
+    private static void validateName(final String name) {
+        if (name == null || !NAME_PATTERN.matcher(name).matches()) {
+            throw new APIException(APIException.ErrorCode.INVALID_PROFILE_NAME);
+        }
+    }
+
+    private static void validateDiscordId(final String discordId) {
+        if (discordId != null) {
+            requireDiscordId(discordId);
+        }
+    }
+
+    public static void requireDiscordId(final String discordId) {
+        if (discordId == null || !DISCORD_ID_PATTERN.matcher(discordId).matches()) {
+            throw new APIException(APIException.ErrorCode.INVALID_DISCORD_ID);
+        }
+    }
+
     public Mono<Profile> createProfile(final UUID id, final String name) {
         if (id == null) {
             throw new APIException(APIException.ErrorCode.INVALID_PROFILE_ID);
@@ -58,8 +76,7 @@ public class ProfileService {
                         .save(profile)
                         .onErrorResume(
                                 DuplicateKeyException.class,
-                                _ -> this.findSaveConflict(profile)
-                                        .flatMap(code -> Mono.error(new APIException(code))))
+                                _ -> this.findSaveConflict(profile).flatMap(code -> Mono.error(new APIException(code))))
                         .flatMap(saved -> this.publishChange(saved, previousName)));
     }
 
@@ -113,23 +130,5 @@ public class ProfileService {
         return this.eventPublisher
                 .publish(EventType.PROFILE_CHANGED, profile.getId().toString())
                 .thenReturn(profile);
-    }
-
-    private static void validateName(final String name) {
-        if (name == null || !NAME_PATTERN.matcher(name).matches()) {
-            throw new APIException(APIException.ErrorCode.INVALID_PROFILE_NAME);
-        }
-    }
-
-    private static void validateDiscordId(final String discordId) {
-        if (discordId != null) {
-            requireDiscordId(discordId);
-        }
-    }
-
-    public static void requireDiscordId(final String discordId) {
-        if (discordId == null || !DISCORD_ID_PATTERN.matcher(discordId).matches()) {
-            throw new APIException(APIException.ErrorCode.INVALID_DISCORD_ID);
-        }
     }
 }

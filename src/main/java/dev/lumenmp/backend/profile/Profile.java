@@ -19,7 +19,10 @@ import java.util.UUID;
 @NoArgsConstructor
 public class Profile {
 
-    @Schema(description = "Identifiant unique", example = "daf8d074-d5a0-4b70-a3ec-7df1b18c2046", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(
+            description = "Identifiant unique",
+            example = "daf8d074-d5a0-4b70-a3ec-7df1b18c2046",
+            requiredMode = Schema.RequiredMode.REQUIRED)
     @Id
     private UUID id;
 
@@ -27,7 +30,9 @@ public class Profile {
     @Indexed(unique = true, collation = "{ 'locale': 'en', 'strength': 2 }")
     private String name;
 
-    @Schema(description = "Identifiant Discord du joueur, absent si aucun compte n'est lié", example = "80351110224678912")
+    @Schema(
+            description = "Identifiant Discord du joueur, absent si aucun compte n'est lié",
+            example = "80351110224678912")
     @Indexed(unique = true, sparse = true)
     private String discordId;
 
